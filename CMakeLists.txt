@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(aetherion-welcome VERSION 1.0.4 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
+project(aetherion-welcome VERSION 1.0.5 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,8 +39,9 @@ qt_add_resources(aetherion-welcome "assets"
 
 install(TARGETS aetherion-welcome RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/apps.json DESTINATION ${CMAKE_INSTALL_DATADIR}/aetherion-welcome)
-install(PROGRAMS helper/aetherion-helper helper/aetherion-build-yay
+install(PROGRAMS helper/aetherion-helper helper/aetherion-helper-system helper/aetherion-build-yay
         DESTINATION lib/aetherion-welcome)
+install(FILES helper/aetherion-lib DESTINATION lib/aetherion-welcome)
 install(FILES helper/org.aetherion.welcome.policy
         DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)
 install(FILES data/aetherion-welcome.desktop
@@ -66,5 +67,5 @@ if(BUILD_TESTING)
                      ${CMAKE_CURRENT_SOURCE_DIR}/tests/packages.txt)
     add_test(NAME root_helper
              COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_helper.sh
-                     ${CMAKE_CURRENT_SOURCE_DIR}/helper/aetherion-helper)
+                     ${CMAKE_CURRENT_SOURCE_DIR}/helper)
 endif()

@@ -5,10 +5,10 @@
   <vendor>Aetherion Linux</vendor>
   <vendor_url>https://github.com/tr9xpl</vendor_url>
   <action id="org.aetherion.welcome.helper">
-    <description>Configure and maintain the system</description>
-    <description xml:lang="pl">Konfiguracja i konserwacja systemu</description>
-    <message>Authentication is required to change system settings or packages</message>
-    <message xml:lang="pl">Wymagane uwierzytelnienie, aby zmienić ustawienia systemu lub pakiety</message>
+    <description>Install, update and repair packages</description>
+    <description xml:lang="pl">Instalacja, aktualizacja i naprawa pakietów</description>
+    <message>Authentication is required to change packages or repair the package system</message>
+    <message xml:lang="pl">Wymagane uwierzytelnienie, aby zmienić pakiety lub naprawić system pakietów</message>
     <icon_name>aetherion-welcome</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
@@ -16,5 +16,18 @@
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aetherion-welcome/aetherion-helper</annotate>
+  </action>
+  <action id="org.aetherion.welcome.system">
+    <description>Change system configuration or remove software</description>
+    <description xml:lang="pl">Zmiana konfiguracji systemu lub usuwanie oprogramowania</description>
+    <message>Authentication is required to change system configuration or remove software</message>
+    <message xml:lang="pl">Wymagane uwierzytelnienie, aby zmienić konfigurację systemu lub usunąć oprogramowanie</message>
+    <icon_name>aetherion-welcome</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aetherion-welcome/aetherion-helper-system</annotate>
   </action>
 </policyconfig>

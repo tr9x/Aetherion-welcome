@@ -1,0 +1,119 @@
+# Shared functions for the Aetherion root helpers. Sourced, never run directly.
+# shellcheck shell=bash
+
+PACMAN_CONF=/etc/pacman.conf
+MIRRORLIST=/etc/pacman.d/mirrorlist
+LOCK=/var/lib/pacman/db.lck
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+valid_packages() {
+    (($#)) || die "no packages given"
+    local name
+    for name in "$@"; do
+        [[ $name =~ ^[a-z0-9@_+][a-z0-9@._+-]*$ ]] || die "invalid package name: $name"
+    done
+}
+
+backup() { [[ -e $1.aetherion-bak ]] || cp -a -- "$1" "$1.aetherion-bak"; }
+
+tune_conf() {
+    backup "$PACMAN_CONF"
+    if grep -qE '^\s*#?\s*ParallelDownloads\s*=' "$PACMAN_CONF"; then
+        sed -i -E 's/^\s*#?\s*ParallelDownloads\s*=.*/ParallelDownloads = 5/' "$PACMAN_CONF"
+    else
+        sed -i '/^\[options\]/a ParallelDownloads = 5' "$PACMAN_CONF"
+    fi
+    if grep -qE '^\s*#\s*Color\s*$' "$PACMAN_CONF"; then
+        sed -i -E 's/^\s*#\s*Color\s*$/Color/' "$PACMAN_CONF"
+    elif ! grep -qE '^\s*Color\s*$' "$PACMAN_CONF"; then
+        sed -i '/^\[options\]/a Color' "$PACMAN_CONF"
+    fi
+}
+
+mirrors() {
+    command -v reflector >/dev/null || die "reflector is not installed"
+    tmp=$(mktemp) # global on purpose: the EXIT trap runs after this function returns
+    trap 'rm -f "$tmp"' EXIT
+    echo ":: Looking for the fastest HTTPS mirrors (this can take a minute)..."
+    reflector --protocol https --age 12 --latest 20 --sort rate --save "$tmp"
+    grep -q '^Server' "$tmp" || die "reflector returned no servers; the old list was kept"
+    backup "$MIRRORLIST"
+    install -m 644 "$tmp" "$MIRRORLIST"
+}
+
+enable_multilib() {
+    backup "$PACMAN_CONF"
+    if ! grep -qE '^\[multilib\]' "$PACMAN_CONF"; then
+        if grep -qE '^#\s*\[multilib\]\s*$' "$PACMAN_CONF"; then
+            sed -i -E '/^#\s*\[multilib\]\s*$/,/^#\s*Include/ s/^#\s*//' "$PACMAN_CONF"
+        else
+            printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >>"$PACMAN_CONF"
+        fi
+    fi
+    # -Syu, not -Sy: refreshing without upgrading leaves a partially upgraded system.
+    pacman -Syu --noconfirm
+}
+
+remove_lock() {
+    [[ -e $LOCK ]] || { echo "No lock file, nothing to do."; return 0; }
+    if pgrep -x 'pacman|yay|paru|pamac' >/dev/null; then
+        die "a package manager is running; the lock was not removed"
+    fi
+    local fd
+    for fd in /proc/[0-9]*/fd/*; do
+        [[ $(readlink "$fd" 2>/dev/null) != "$LOCK" ]] || die "the lock is in use; not removed"
+    done
+    rm -f -- "$LOCK"
+    echo "Lock removed."
+}
+
+setup_ufw() {
+    if systemctl is-active --quiet firewalld; then
+        die "firewalld is already active; two firewalls would conflict"
+    fi
+    pacman -Syu --needed --noconfirm ufw
+    if pacman -Qq kdeconnect >/dev/null 2>&1; then
+        ufw allow 1714:1764/udp
+        ufw allow 1714:1764/tcp
+    fi
+    systemctl enable --now ufw
+    ufw --force enable
+}
+
+enable_network() {
+    local failed=0 unit
+    for unit in NetworkManager.service bluetooth.service; do
+        if systemctl enable --now "$unit"; then
+            echo "OK: $unit"
+        else
+            echo "FAILED: $unit (is the package installed?)"
+            failed=1
+        fi
+    done
+    return "$failed"
+}
+
+# Installs the yay package that aetherion-build-yay made in the caller's own cache.
+# The file is copied to a root-owned directory first, so it cannot be swapped after the checks.
+install_local() {
+    [[ $# -eq 1 ]] || die "expected one package file"
+    [[ ${PKEXEC_UID:-} =~ ^[0-9]+$ ]] || die "this action must be started through pkexec"
+    local home cache file base name copy
+    home=$(getent passwd "$PKEXEC_UID" | cut -d: -f6)
+    [[ -n $home ]] || die "unknown user"
+    cache=$(realpath -e -- "$home/.cache/aetherion-welcome/yay") || die "no build directory"
+    file=$(realpath -e -- "$1") || die "no such file"
+    [[ $(dirname -- "$file") == "$cache" ]] || die "the package is outside the build directory"
+    [[ -f $file && $(stat -c %u -- "$file") == "$PKEXEC_UID" ]] || die "unexpected file owner or type"
+    base=$(basename -- "$file")
+    [[ $base =~ ^yay-[0-9][A-Za-z0-9._+-]*\.pkg\.tar\.[a-z0-9]+$ ]] || die "expected a yay package file"
+
+    copy=$(mktemp -d)
+    # shellcheck disable=SC2064
+    trap "rm -rf -- '$copy'" EXIT
+    cp -- "$file" "$copy/$base"
+    name=$(pacman -Qpq "$copy/$base") || die "cannot read the package"
+    [[ $name == yay ]] || die "the file is not the yay package"
+    pacman -U --noconfirm -- "$copy/$base"
+}

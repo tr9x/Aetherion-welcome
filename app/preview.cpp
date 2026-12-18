@@ -1,6 +1,11 @@
 #include "preview.hpp"
 
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QStorageInfo>
 #include <QFontDatabase>
 #include <QLocale>
 #include <QPlainTextEdit>
@@ -61,6 +66,49 @@ QString explain(const Command &command)
     return command.program + ' ' + command.arguments.join(' ');
 }
 
+// Battery warning text, or empty when on mains power or without a battery.
+QString batteryWarning()
+{
+    const QDir supplies("/sys/class/power_supply");
+    for (const QString &name : supplies.entryList({"BAT*"}, QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const auto read = [&](const char *file) {
+            QFile f(supplies.filePath(name + '/' + file));
+            return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+        };
+        const int capacity = read("capacity").toInt();
+        if (read("status") == "Discharging" && capacity < 30)
+            return tx({"Bateria ma %1% i nie jest ładowana. Podłącz zasilacz: przerwana aktualizacja może "
+                       "uszkodzić system.",
+                       "Battery is at %1% and not charging. Plug in the charger: an interrupted upgrade can "
+                       "break the system."}).arg(capacity);
+    }
+    return {};
+}
+
+void showAurPkgbuild(QWidget *parent)
+{
+    auto *dialog = new QDialog(parent);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle("PKGBUILD: yay (AUR)");
+    dialog->resize(760, 520);
+    auto *layout = new QVBoxLayout(dialog);
+    auto *text = new QPlainTextEdit(tx({"Pobieram…", "Loading…"}), dialog);
+    text->setReadOnly(true);
+    text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    layout->addWidget(text);
+    auto *network = new QNetworkAccessManager(dialog);
+    QNetworkRequest request(QUrl("https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=yay"));
+    request.setTransferTimeout(10000);
+    QNetworkReply *reply = network->get(request);
+    QObject::connect(reply, &QNetworkReply::finished, dialog, [reply, text] {
+        reply->deleteLater();
+        text->setPlainText(reply->error() == QNetworkReply::NoError
+                               ? QString::fromUtf8(reply->read(512 * 1024))
+                               : tx({"Nie udało się pobrać pliku.", "Could not load the file."}));
+    });
+    dialog->show();
+}
+
 } // namespace
 
 bool PreviewDialog::isNeeded(const QList<Task> &tasks)
@@ -103,6 +151,45 @@ PreviewDialog::PreviewDialog(const QList<Task> &tasks, bool snapshotAvailable, c
         layout->addWidget(news);
     }
 
+    const bool buildsYay = std::any_of(tasks.begin(), tasks.end(), [](const Task &task) {
+        return std::any_of(task.commands.begin(), task.commands.end(),
+                           [](const Command &c) { return c.program.endsWith("aetherion-build-yay"); });
+    });
+    if (buildsYay) {
+        auto *notice = new QLabel(tx({"Pakiety z AUR tworzą użytkownicy i nikt ich oficjalnie nie sprawdza. "
+                                      "Przejrzyj plik PKGBUILD przed instalacją.",
+                                      "AUR packages are made by users and not officially vetted. "
+                                      "Read the PKGBUILD before installing."}), this);
+        notice->setWordWrap(true);
+        layout->addWidget(notice);
+        auto *show = new QPushButton(tx({"Pokaż PKGBUILD z AUR", "Show the PKGBUILD from the AUR"}), this);
+        connect(show, &QPushButton::clicked, this, [this] { showAurPkgbuild(this); });
+        layout->addWidget(show, 0, Qt::AlignLeft);
+    }
+
+    QString warnings;
+    bool blocked = false;
+    if (upgrades) {
+        const qint64 freeBytes = QStorageInfo::root().bytesAvailable();
+        if (freeBytes < 1024LL * 1024 * 1024) {
+            warnings += tx({"Na dysku zostało mniej niż 1 GiB. Zwolnij miejsce (zakładka Rozwiązywanie problemów).",
+                            "Less than 1 GiB is free. Free some space first (Troubleshooting tab)."}) + "<br>";
+            blocked = true;
+        } else if (freeBytes < 3LL * 1024 * 1024 * 1024) {
+            warnings += tx({"Na dysku jest mało miejsca (%1). Duża aktualizacja może się nie zmieścić.",
+                            "Disk space is low (%1). A large upgrade might not fit."})
+                            .arg(QLocale().formattedDataSize(freeBytes, 1)) + "<br>";
+        }
+        const QString battery = batteryWarning();
+        if (!battery.isEmpty())
+            warnings += battery;
+    }
+    if (!warnings.isEmpty()) {
+        auto *label = new QLabel("<b>" + warnings + "</b>", this);
+        label->setWordWrap(true);
+        layout->addWidget(label);
+    }
+
     auto *details = new QPlainTextEdit(commands.join('\n'), this);
     details->setReadOnly(true);
     details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
@@ -125,6 +212,7 @@ PreviewDialog::PreviewDialog(const QList<Task> &tasks, bool snapshotAvailable, c
     auto *run = buttons->addButton(tx({"Wykonaj", "Run"}), QDialogButtonBox::AcceptRole);
     buttons->addButton(tx({"Anuluj", "Cancel"}), QDialogButtonBox::RejectRole);
     run->setDefault(true);
+    run->setEnabled(!blocked);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);

@@ -27,6 +27,11 @@ Inne polecenie ustawisz w `/etc/aetherion-welcome/welcome.conf`:
 
 Tryb Live można obejrzeć na zainstalowanym systemie: `AETHERION_LIVE=1 aetherion-welcome`.
 
+**Uprawnienia:** dwa skrypty i dwie reguły polkit. `aetherion-helper` (pakiety i naprawy) pamięta hasło
+na kilka minut. `aetherion-helper-system` (pacman.conf, multilib, zapora, zegar sprzętowy, usuwanie
+pakietów) pyta o hasło za każdym razem. Dlatego „Wykonaj wszystkie zalecane” może poprosić o hasło
+kilka razy.
+
 **Logi:** `~/.local/state/aetherion-welcome/welcome.log`.
 
 ## Test w maszynie wirtualnej przed wydaniem ISO
@@ -34,6 +39,9 @@ Tryb Live można obejrzeć na zainstalowanym systemie: `AETHERION_LIVE=1 aetheri
 Zrób migawkę maszyny, potem sprawdź po kolei:
 
 - [ ] na ISO widać tryb Live, a przycisk instalacji uruchamia instalator
+- [ ] przy zadaniu z konfiguracją (np. zapora) okno hasła pojawia się za każdym razem
+- [ ] instalacja yay pokazuje PKGBUILD i kończy się powodzeniem
+- [ ] „Pliki .pacnew” wykrywa plik, który sam utworzysz: `sudo touch /etc/test.pacnew`
 - [ ] program startuje sam po zalogowaniu, a po odznaczeniu przełącznika już nie
 - [ ] jasny i ciemny motyw są czytelne, przełącznik PL/EN działa
 - [ ] okno hasła pojawia się przy zadaniu administratora, a „Anuluj” przerywa je bez szkód

@@ -20,6 +20,7 @@ struct SystemState {
     bool firewall = false;
     bool localRtc = false;
     bool snapshotsReady = false;
+    QStringList pacnew;
     bool flathub = false;
 
     bool hasAll(const QStringList &packages) const;

@@ -5,6 +5,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
@@ -111,6 +112,11 @@ SystemState probeSystem()
 
     const auto rtc = run("timedatectl", {"show", "-p", "LocalRTC", "--value"});
     state.localRtc = rtc && *rtc == "yes";
+
+    QDirIterator configs("/etc", {"*.pacnew", "*.pacsave"}, QDir::Files, QDirIterator::Subdirectories);
+    while (configs.hasNext() && state.pacnew.size() < 50)
+        state.pacnew << configs.next();
+    state.pacnew.sort();
 
     state.snapshotsReady = state.installed.contains("timeshift")
                            && hasLine(readFile("/etc/timeshift/timeshift.json"),

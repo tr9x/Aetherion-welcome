@@ -1,10 +1,16 @@
 #include "taskrunner.hpp"
 
 #include <QRegularExpression>
+#include <QSet>
 
 Command rootCommand(const QString &action, const QStringList &args)
 {
-    return {"pkexec", QStringList{QStringLiteral(HELPER_DIR "/aetherion-helper"), action} + args};
+    // Configuration changes live in a second helper whose polkit rule never remembers the password.
+    static const QSet<QString> system{"tune-pacman", "enable-multilib", "setup-ufw",
+                                      "remove-orphans", "rtc-local", "rtc-utc"};
+    const QString helper = system.contains(action) ? QStringLiteral(HELPER_DIR "/aetherion-helper-system")
+                                                   : QStringLiteral(HELPER_DIR "/aetherion-helper");
+    return {"pkexec", QStringList{helper, action} + args};
 }
 
 TaskRunner::TaskRunner(QObject *parent) : QObject(parent)

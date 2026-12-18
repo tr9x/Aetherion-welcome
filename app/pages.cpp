@@ -658,6 +658,22 @@ TroubleshootPage::TroubleshootPage(QWidget *parent)
     clockRow->addStretch();
     clock->addLayout(clockRow);
 
+    QVBoxLayout *config = addFix(
+        "document-edit", {"Pliki .pacnew po aktualizacji", "Leftover .pacnew files after upgrades"},
+        {"Kiedy użyć? Po aktualizacji pacman zostawia nowe wersje plików konfiguracyjnych jako .pacnew, a "
+         "Twoje ustawienia zostają bez zmian. Porównaj je i zdecyduj, co przenieść. Otworzy się terminal z "
+         "narzędziem pacdiff.",
+         "When to use it: after an upgrade pacman leaves new configuration files as .pacnew and keeps yours. "
+         "Compare them and decide what to merge. A terminal with pacdiff opens."},
+        [this] {
+            if (!QProcess::startDetached("konsole", {"-e", "sudo", "pacdiff"}))
+                QMessageBox::warning(this, tx({"Brak terminala", "No terminal"}),
+                                     tx({"Nie znaleziono programu konsole. Uruchom w terminalu: sudo pacdiff",
+                                         "konsole was not found. Run in a terminal: sudo pacdiff"}));
+        });
+    m_pacnewBadge = new Badge(m_content);
+    config->addWidget(m_pacnewBadge, 0, Qt::AlignLeft);
+
     addFix("edit-clear-all", {"Brak miejsca na dysku", "Disk is full"},
            {"Kiedy użyć? Kończy się miejsce. Usuwa stare wersje z pamięci podręcznej (zostawia po jednej) "
             "i, po Twoim potwierdzeniu, osierocone zależności.",
@@ -688,6 +704,13 @@ TroubleshootPage::TroubleshootPage(QWidget *parent)
     m_layout->addStretch();
     bind([this] {
         if (!m_known)
+            m_pacnewBadge->setState(Badge::Kind::Neutral, tx({"Sprawdzam…", "Checking…"}));
+        else if (m_pacnew.isEmpty())
+            m_pacnewBadge->setState(Badge::Kind::Success, tx({"Brak plików do przejrzenia", "Nothing to review"}));
+        else
+            m_pacnewBadge->setState(Badge::Kind::Warning, tx({"Do przejrzenia: %1", "To review: %1"}).arg(m_pacnew.size()));
+        m_pacnewBadge->setToolTip(m_pacnew.join('\n'));
+        if (!m_known)
             m_rtcBadge->setState(Badge::Kind::Neutral, tx({"Sprawdzam…", "Checking…"}));
         else
             m_rtcBadge->setState(Badge::Kind::Neutral, m_localRtc ? tx({"Teraz: czas lokalny", "Now: local time"})
@@ -717,6 +740,7 @@ void TroubleshootPage::applyState(const SystemState &state)
     m_known = true;
     m_orphans = state.orphans;
     m_localRtc = state.localRtc;
+    m_pacnew = state.pacnew;
     retranslateUi();
 }
 

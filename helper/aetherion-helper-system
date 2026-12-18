@@ -1,0 +1,20 @@
+#!/usr/bin/bash
+# Actions that change system configuration or remove software. Runs as root through pkexec.
+# Its polkit action always asks for the password and never remembers it.
+set -euo pipefail
+export PATH=/usr/bin LC_ALL=C.UTF-8
+# shellcheck source=helper/aetherion-lib
+source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/aetherion-lib"
+
+action=${1:-}
+(($#)) && shift
+
+case $action in
+    tune-pacman)     tune_conf; mirrors ;;
+    enable-multilib) enable_multilib ;;
+    setup-ufw)       setup_ufw ;;
+    remove-orphans)  valid_packages "$@"; pacman -Rns --noconfirm -- "$@" ;;
+    rtc-local)       timedatectl set-local-rtc 1 --adjust-system-clock ;;
+    rtc-utc)         timedatectl set-local-rtc 0 ;;
+    *)               die "unknown action: $action" ;;
+esac

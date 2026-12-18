@@ -1,6 +1,6 @@
 # Maintainer: Z3r[0x30]
 pkgname=aetherion-welcome
-pkgver=1.0.4
+pkgver=1.0.5
 pkgrel=1
 pkgdesc="Welcome Center for Aetherion Linux"
 arch=('x86_64')

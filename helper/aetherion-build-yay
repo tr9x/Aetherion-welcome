@@ -1,14 +1,15 @@
 #!/usr/bin/bash
 # Builds yay from the AUR as the normal user (makepkg refuses to run as root),
-# then installs the result through the privileged helper.
+# then installs the result through the privileged helper, which re-checks the file.
 set -euo pipefail
 ((EUID != 0)) || { echo "ERROR: do not run as root" >&2; exit 1; }
 
-base=${XDG_CACHE_HOME:-$HOME/.cache}/aetherion-welcome
+base=$HOME/.cache/aetherion-welcome
 mkdir -p "$base"
 rm -rf -- "$base/yay"
 git clone --depth 1 https://aur.archlinux.org/yay.git "$base/yay"
 cd "$base/yay"
+echo ":: AUR commit: $(git rev-parse HEAD)"
 makepkg --noconfirm --force --cleanbuild --clean
 package=$(makepkg --packagelist | grep -v -- '-debug-' | head -n 1)
 pkexec /usr/lib/aetherion-welcome/aetherion-helper install-local "$package"

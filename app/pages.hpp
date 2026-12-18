@@ -159,6 +159,8 @@ private:
     QList<QPushButton *> m_buttons;
     QStringList m_orphans;
     Badge *m_rtcBadge = nullptr;
+    Badge *m_pacnewBadge = nullptr;
+    QStringList m_pacnew;
     bool m_localRtc = false;
     bool m_known = false;
 };
