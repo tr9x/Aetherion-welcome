@@ -62,6 +62,9 @@ Catalog parseCatalog(const QByteArray &json)
             const char *name = keep(app.name);
             app.title = {name, name};
             app.description = readText(object.value("description"));
+            app.help = readText(object.value("help"));
+            if (!*app.help.pl || !*app.help.en)
+                app.help = app.description;
             app.multilib = object.value("multilib").toBool();
             app.vulkan32 = object.value("vulkan32").toBool();
             names.insert(app.name);
@@ -74,7 +77,9 @@ Catalog parseCatalog(const QByteArray &json)
     for (const QJsonValue &bundleValue : bundles) {
         const QJsonObject object = bundleValue.toObject();
         Bundle bundle{readText(object.value("title")), readText(object.value("description")),
-                      object.value("icon").toString(), {}};
+                      readText(object.value("help")), object.value("icon").toString(), {}};
+        if (!*bundle.help.pl || !*bundle.help.en)
+            bundle.help = bundle.description;
         for (const QJsonValue &name : object.value("apps").toArray()) {
             if (names.contains(name.toString())) // unknown names are dropped, e.g. after a local edit
                 bundle.apps << name.toString();

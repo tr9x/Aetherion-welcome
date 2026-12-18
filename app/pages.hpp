@@ -30,6 +30,8 @@ public:
     virtual void setBusy(bool busy);
     const QList<SearchEntry> &searchEntries() const { return m_entries; }
     void reveal(Card *card);
+    // Titles of options that have no "?" button (used by the --check-help self-test).
+    QStringList optionsWithoutHelp() const;
 
 signals:
     void runRequested(const QList<Task> &tasks);
@@ -39,6 +41,8 @@ protected:
     void bind(const std::function<void()> &setter);
     void bindText(QLabel *label, const Text &text);
     void bindText(QAbstractButton *button, const Text &text, const Text &tooltip);
+    // Puts a "?" button at the end of the card; `body` defaults to the text registered for `title`.
+    void attachHelp(Card *card, const Text &title, const Text &body = {});
 
     QVBoxLayout *m_layout = nullptr;
     QWidget *m_content = nullptr;

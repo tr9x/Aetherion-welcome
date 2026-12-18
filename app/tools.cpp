@@ -227,6 +227,7 @@ QVBoxLayout *ToolsPage::addSection(const QString &icon, const Text &title, const
     texts->addWidget(text);
     layout->addLayout(texts, 1);
     m_layout->addWidget(card);
+    attachHelp(card, title);
     m_entries.append({title, description, icon, card});
     return texts;
 }

@@ -1,6 +1,7 @@
 #include "mainwindow.hpp"
 
 #include "config.hpp"
+#include "help.hpp"
 #include "preview.hpp"
 #include "tools.hpp"
 #include "wizard.hpp"
@@ -120,6 +121,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_autostart = new QCheckBox(this);
     m_autostart->setChecked(autostart::isEnabled());
     statusBar()->addWidget(m_autostart);
+    {
+        auto *help = new QHBoxLayout;
+        help->setContentsMargins(0, 0, 0, 0);
+        auto *holder = new QWidget(this);
+        holder->setLayout(help);
+        addHelpButton(help, holder, {"Uruchamiaj Centrum Powitalne przy starcie systemu",
+                                     "Open the Welcome Center at system start"}, {}, Qt::AlignVCenter);
+        statusBar()->addWidget(holder);
+    }
     m_logToggle = new QToolButton(this);
     m_logToggle->setCheckable(true);
     m_logToggle->setAutoRaise(true);
@@ -477,6 +487,15 @@ void MainWindow::closeEvent(QCloseEvent *event)
     m_probe.waitForFinished();
     event->accept();
     QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+}
+
+QStringList MainWindow::optionsWithoutHelp() const
+{
+    QStringList missing;
+    for (const Page *page : m_pages)
+        for (const QString &title : page->optionsWithoutHelp())
+            missing << title;
+    return missing;
 }
 
 void MainWindow::bringToFront()

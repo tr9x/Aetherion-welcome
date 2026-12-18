@@ -36,6 +36,11 @@ kilka razy.
 a wpis z polem `"flatpak": "id.aplikacji"` zamiast `"packages"` instaluje program z Flathub (wymaga
 kroku „Flatpak i Flathub”). Nieznane nazwy w zestawie są pomijane.
 
+**Przycisk „?” przy każdej opcji:** kliknięcie pokazuje opis prostym językiem dla początkujących. Teksty
+leżą w `app/help.cpp` (kroki, naprawy, narzędzia, zdrowie systemu), a opisy programów i zestawów w polu
+`"help"` w `data/apps.json` (bez niego pokazuje się zwykły opis). Test `help_texts` (`aetherion-welcome
+--check-help`) zawodzi, gdy któraś opcja nie ma opisu, więc nowa opcja bez „?” nie przejdzie CI.
+
 **Kreator pierwszego uruchomienia:** przy pierwszym starcie (nie w trybie Live) pyta o język, jasny lub ciemny
 motyw, przeglądarkę i zestawy programów. Nic się nie zmienia bez „Zakończ”, a pominięty kreator sam już nie
 wraca. Uruchomisz go ponownie w „Narzędziach”.
@@ -91,6 +96,7 @@ Zrób migawkę maszyny, potem sprawdź po kolei:
 - [ ] zainstalowany program ma kosz; odinstalowanie pyta o hasło i znika z listy zainstalowanych
 - [ ] program z Flathub instaluje się po włączeniu Flatpak; Polkit Flatpaka może poprosić o hasło
 - [ ] kreatory drukarki, Bluetooth i zasilania (na laptopie) kończą się powodzeniem
+- [ ] „?” przy opcjach otwiera opis, który zamyka się kliknięciem poza nim, także po zmianie języka
 - [ ] kreator pojawia się raz przy pierwszym starcie; przełączenie języka w kroku 1 zmienia cały program
 - [ ] kreator: motyw, przeglądarka i zestaw instalują się dopiero po „Zakończ”, zainstalowane programy są pomijane
 - [ ] `tools/make-repo.sh` tworzy repozytorium, a `pacman -Sy aetherion-welcome` je widzi

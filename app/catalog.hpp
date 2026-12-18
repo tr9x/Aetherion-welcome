@@ -10,6 +10,7 @@ struct CatalogApp {
     QString icon;
     Text title; // the name again, for the search box
     Text description;
+    Text help; // plain-language explanation for the "?" button; falls back to the description
     QStringList packages;
     QString flatpak; // Flathub application id; empty for pacman apps
     bool multilib = false;
@@ -25,6 +26,7 @@ struct Category {
 struct Bundle {
     Text title;
     Text description;
+    Text help;
     QString icon;
     QStringList apps; // names of catalog entries
 };

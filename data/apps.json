@@ -17,7 +17,11 @@
           "packages": [
             "firefox",
             "firefox-i18n-pl"
-          ]
+          ],
+          "help": {
+            "pl": "Przeglądarka internetowa, czyli program do oglądania stron. Znana z dbania o prywatność, ma wersję w języku polskim. Dobry wybór na start.",
+            "en": "A web browser, the program for viewing websites. Known for caring about privacy and comes in Polish. A good choice to start with."
+          }
         },
         {
           "name": "Chromium",
@@ -28,7 +32,11 @@
           },
           "packages": [
             "chromium"
-          ]
+          ],
+          "help": {
+            "pl": "Przeglądarka internetowa oparta na tym samym silniku co Google Chrome, ale bez usług Google. Szybka i dobrze działa z większością stron.",
+            "en": "A web browser built on the same engine as Google Chrome but without Google's services. Fast and works with most sites."
+          }
         },
         {
           "name": "Vivaldi",
@@ -39,7 +47,11 @@
           },
           "packages": [
             "vivaldi"
-          ]
+          ],
+          "help": {
+            "pl": "Przeglądarka z mnóstwem ustawień: możesz dopasować prawie wszystko, od wyglądu po skróty. Dla osób, które lubią mieć kontrolę.",
+            "en": "A browser with a huge number of settings: you can adjust almost everything, from looks to shortcuts. For people who like control."
+          }
         }
       ]
     },
@@ -60,7 +72,11 @@
           "packages": [
             "vlc",
             "vlc-plugins-all"
-          ]
+          ],
+          "help": {
+            "pl": "Odtwarzacz, który uruchomi niemal każdy film i każdą muzykę, także te, z którymi inne programy sobie nie radzą. Bezpłatny i bardzo popularny.",
+            "en": "A player that plays almost any video and music, even files other programs cannot handle. Free and very popular."
+          }
         },
         {
           "name": "mpv",
@@ -71,7 +87,11 @@
           },
           "packages": [
             "mpv"
-          ]
+          ],
+          "help": {
+            "pl": "Prosty i lekki odtwarzacz filmów, bez ozdobników. Sterujesz nim głównie skrótami klawiszowymi.",
+            "en": "A simple and light video player with no frills. You control it mostly with keyboard shortcuts."
+          }
         },
         {
           "name": "GIMP",
@@ -82,7 +102,11 @@
           },
           "packages": [
             "gimp"
-          ]
+          ],
+          "help": {
+            "pl": "Program do obróbki zdjęć i rysunków, coś jak darmowy odpowiednik Photoshopa: retusz, kadrowanie, warstwy, filtry.",
+            "en": "A program for editing photos and pictures, something like a free alternative to Photoshop: retouching, cropping, layers, filters."
+          }
         },
         {
           "name": "Krita",
@@ -93,7 +117,11 @@
           },
           "packages": [
             "krita"
-          ]
+          ],
+          "help": {
+            "pl": "Program do malowania i rysowania na komputerze, szczególnie wygodny z tabletem graficznym. Wiele pędzli i warstw.",
+            "en": "A program for painting and drawing on the computer, especially nice with a graphics tablet. Many brushes and layers."
+          }
         },
         {
           "name": "Inkscape",
@@ -104,7 +132,11 @@
           },
           "packages": [
             "inkscape"
-          ]
+          ],
+          "help": {
+            "pl": "Program do grafiki wektorowej: logo, ikony, plakaty. Rysunki można dowolnie powiększać bez utraty ostrości.",
+            "en": "A program for vector graphics: logos, icons, posters. Drawings can be enlarged freely without losing sharpness."
+          }
         },
         {
           "name": "Kdenlive",
@@ -115,7 +147,11 @@
           },
           "packages": [
             "kdenlive"
-          ]
+          ],
+          "help": {
+            "pl": "Program do montażu filmów: tniesz nagrania, łączysz je, dodajesz muzykę, napisy i efekty.",
+            "en": "A video editing program: you cut and join recordings and add music, subtitles and effects."
+          }
         },
         {
           "name": "OBS Studio",
@@ -126,7 +162,11 @@
           },
           "packages": [
             "obs-studio"
-          ]
+          ],
+          "help": {
+            "pl": "Nagrywa to, co dzieje się na ekranie, i potrafi transmitować to na żywo (np. na YouTube lub Twitch). Przydatny do poradników i grania.",
+            "en": "Records what happens on the screen and can stream it live (for example to YouTube or Twitch). Handy for tutorials and gaming."
+          }
         }
       ]
     },
@@ -147,7 +187,11 @@
           "packages": [
             "libreoffice-fresh",
             "libreoffice-fresh-pl"
-          ]
+          ],
+          "help": {
+            "pl": "Darmowy pakiet biurowy: edytor tekstu (jak Word), arkusz kalkulacyjny (jak Excel) i prezentacje (jak PowerPoint). Otwiera także pliki z Microsoft Office.",
+            "en": "A free office suite: a word processor (like Word), a spreadsheet (like Excel) and presentations (like PowerPoint). It also opens Microsoft Office files."
+          }
         },
         {
           "name": "Okular",
@@ -158,7 +202,11 @@
           },
           "packages": [
             "okular"
-          ]
+          ],
+          "help": {
+            "pl": "Program do czytania plików PDF i e-booków. Pozwala też podkreślać tekst i dodawać notatki.",
+            "en": "A program for reading PDF files and e-books. It also lets you highlight text and add notes."
+          }
         },
         {
           "name": "Thunderbird",
@@ -170,7 +218,11 @@
           "packages": [
             "thunderbird",
             "thunderbird-i18n-pl"
-          ]
+          ],
+          "help": {
+            "pl": "Program do poczty e-mail i kalendarza. Zbiera wiadomości z kilku skrzynek w jednym miejscu.",
+            "en": "An email and calendar program. It gathers messages from several mailboxes in one place."
+          }
         }
       ]
     },
@@ -190,7 +242,11 @@
           },
           "packages": [
             "discord"
-          ]
+          ],
+          "help": {
+            "pl": "Komunikator do rozmów tekstowych i głosowych, bardzo popularny wśród graczy i społeczności internetowych.",
+            "en": "A messenger for text and voice chat, very popular with gamers and online communities."
+          }
         },
         {
           "name": "Telegram",
@@ -201,7 +257,11 @@
           },
           "packages": [
             "telegram-desktop"
-          ]
+          ],
+          "help": {
+            "pl": "Szybki komunikator na telefon i komputer. Wiadomości, grupy i kanały, wszystko zsynchronizowane.",
+            "en": "A fast messenger for phone and computer. Messages, groups and channels, all in sync."
+          }
         },
         {
           "name": "Signal",
@@ -212,7 +272,11 @@
           },
           "packages": [
             "signal-desktop"
-          ]
+          ],
+          "help": {
+            "pl": "Komunikator, w którym wiadomości są szyfrowane tak, że nikt poza Tobą i rozmówcą ich nie przeczyta. Dobry, gdy zależy Ci na prywatności.",
+            "en": "A messenger where messages are encrypted so that nobody but you and the other person can read them. Good when privacy matters to you."
+          }
         },
         {
           "name": "Element",
@@ -223,7 +287,11 @@
           },
           "packages": [
             "element-desktop"
-          ]
+          ],
+          "help": {
+            "pl": "Program do rozmów w otwartej sieci Matrix, która nie należy do żadnej firmy. Dla osób, które chcą niezależnego komunikatora.",
+            "en": "A program for chatting on the open Matrix network that belongs to no company. For people who want an independent messenger."
+          }
         }
       ]
     },
@@ -243,7 +311,11 @@
           },
           "packages": [
             "konsole"
-          ]
+          ],
+          "help": {
+            "pl": "Terminal, czyli okno, w którym wpisujesz polecenia tekstem. Wiele poradników o Linuksie każe go użyć, więc warto go mieć.",
+            "en": "The terminal, a window where you type commands as text. Many Linux guides tell you to use it, so it is good to have."
+          }
         },
         {
           "name": "btop",
@@ -254,7 +326,11 @@
           },
           "packages": [
             "btop"
-          ]
+          ],
+          "help": {
+            "pl": "Pokazuje w terminalu, co obciąża komputer: procesor, pamięć, dysk i sieć. Przydatny, gdy system „muli”.",
+            "en": "Shows in the terminal what is loading the computer: processor, memory, disk and network. Handy when the system feels slow."
+          }
         },
         {
           "name": "fastfetch",
@@ -265,7 +341,11 @@
           },
           "packages": [
             "fastfetch"
-          ]
+          ],
+          "help": {
+            "pl": "Wypisuje w terminalu krótkie podsumowanie Twojego systemu (wersje, sprzęt) z ładnym logo. Często używane do pochwalenia się pulpitem.",
+            "en": "Prints a short summary of your system in the terminal (versions, hardware) with a nice logo. Often used to show off a desktop."
+          }
         },
         {
           "name": "Ark",
@@ -278,7 +358,11 @@
             "ark",
             "7zip",
             "unrar"
-          ]
+          ],
+          "help": {
+            "pl": "Rozpakowuje i tworzy archiwa, czyli pliki ZIP, 7z, tar, RAR i inne. Zainstaluj, jeśli pobierasz spakowane pliki.",
+            "en": "Unpacks and creates archives such as ZIP, 7z, tar and RAR files. Install it if you download packed files."
+          }
         },
         {
           "name": "Filelight",
@@ -289,7 +373,11 @@
           },
           "packages": [
             "filelight"
-          ]
+          ],
+          "help": {
+            "pl": "Rysuje kolorowy wykres tego, co zajmuje miejsce na dysku, więc łatwo znajdziesz największe foldery.",
+            "en": "Draws a colourful chart of what takes up space on the disk, so you can easily find the biggest folders."
+          }
         },
         {
           "name": "KDE Partition Manager",
@@ -300,7 +388,11 @@
           },
           "packages": [
             "partitionmanager"
-          ]
+          ],
+          "help": {
+            "pl": "Program do zarządzania partycjami, czyli częściami dysku: możesz je tworzyć, zmieniać rozmiar i formatować. Ostrożnie: błąd może skasować dane.",
+            "en": "A program for managing partitions, the parts of a disk: you can create, resize and format them. Be careful: a mistake can erase data."
+          }
         }
       ]
     },
@@ -320,7 +412,11 @@
           },
           "packages": [
             "code"
-          ]
+          ],
+          "help": {
+            "pl": "Edytor do pisania kodu (programów), z podpowiedziami i wtyczkami. To wersja otwarta znanego Visual Studio Code.",
+            "en": "An editor for writing code with suggestions and extensions. It is the open version of the well-known Visual Studio Code."
+          }
         },
         {
           "name": "Kate",
@@ -331,7 +427,11 @@
           },
           "packages": [
             "kate"
-          ]
+          ],
+          "help": {
+            "pl": "Edytor tekstu i kodu z KDE: kolorowanie składni, wiele kart, wygodny też do zwykłych notatek.",
+            "en": "A text and code editor from KDE: syntax colouring, many tabs, comfortable even for plain notes."
+          }
         },
         {
           "name": "Neovim",
@@ -342,7 +442,11 @@
           },
           "packages": [
             "neovim"
-          ]
+          ],
+          "help": {
+            "pl": "Edytor działający w terminalu, sterowany klawiaturą. Bardzo szybki, ale wymaga nauki. Dla początkujących zwykle lepszy jest Kate.",
+            "en": "An editor that runs in the terminal and is driven by the keyboard. Very fast, but takes time to learn. For beginners Kate is usually better."
+          }
         },
         {
           "name": "Git",
@@ -353,7 +457,11 @@
           },
           "packages": [
             "git"
-          ]
+          ],
+          "help": {
+            "pl": "Narzędzie do śledzenia zmian w plikach i pracy nad kodem w zespole. Używa go GitHub. Potrzebne programistom.",
+            "en": "A tool for tracking changes in files and working on code in a team. GitHub uses it. Needed by programmers."
+          }
         },
         {
           "name": "Narzędzia do kompilacji",
@@ -364,7 +472,11 @@
           },
           "packages": [
             "base-devel"
-          ]
+          ],
+          "help": {
+            "pl": "Kompilator i inne narzędzia, dzięki którym z kodu źródłowego powstaje działający program. Potrzebne programistom i do instalacji z AUR.",
+            "en": "The compiler and other tools that turn source code into a working program. Needed by programmers and for installing from the AUR."
+          }
         }
       ]
     },
@@ -386,7 +498,11 @@
             "steam"
           ],
           "multilib": true,
-          "vulkan32": true
+          "vulkan32": true,
+          "help": {
+            "pl": "Największy sklep i launcher z grami na komputer. Wiele gier z Windows uruchomi się dzięki wbudowanej warstwie Proton. Wymaga włączonego multilib.",
+            "en": "The biggest store and launcher for PC games. Many Windows games run thanks to the built-in Proton layer. Needs multilib enabled."
+          }
         },
         {
           "name": "Lutris",
@@ -397,7 +513,11 @@
           },
           "packages": [
             "lutris"
-          ]
+          ],
+          "help": {
+            "pl": "Zbiera gry z różnych sklepów i źródeł w jednym miejscu i pomaga je uruchamiać na Linuksie.",
+            "en": "Gathers games from different stores and sources in one place and helps you run them on Linux."
+          }
         },
         {
           "name": "Wine",
@@ -409,7 +529,11 @@
           "packages": [
             "wine"
           ],
-          "multilib": true
+          "multilib": true,
+          "help": {
+            "pl": "Pozwala uruchamiać programy napisane dla Windows. Nie wszystkie zadziałają. Wymaga włączonego multilib.",
+            "en": "Lets you run programs written for Windows. Not all of them will work. Needs multilib enabled."
+          }
         },
         {
           "name": "Prism Launcher",
@@ -420,7 +544,11 @@
           },
           "packages": [
             "prismlauncher"
-          ]
+          ],
+          "help": {
+            "pl": "Launcher do Minecrafta: wiele kont, wersji i modów w osobnych profilach.",
+            "en": "A launcher for Minecraft: many accounts, versions and mods in separate profiles."
+          }
         }
       ]
     },
@@ -438,7 +566,11 @@
             "pl": "Muzyka w streamingu.",
             "en": "Music streaming."
           },
-          "flatpak": "com.spotify.Client"
+          "flatpak": "com.spotify.Client",
+          "help": {
+            "pl": "Muzyka i podcasty w streamingu. Wersja z Flathub, więc wymaga włączonego Flatpak i Flathub w „Pierwszych krokach”.",
+            "en": "Music and podcast streaming. The Flathub version, so it needs Flatpak and Flathub enabled in First Steps."
+          }
         },
         {
           "name": "Flatseal",
@@ -447,7 +579,11 @@
             "pl": "Uprawnienia programów Flatpak.",
             "en": "Permissions of Flatpak apps."
           },
-          "flatpak": "com.github.tchx84.Flatseal"
+          "flatpak": "com.github.tchx84.Flatseal",
+          "help": {
+            "pl": "Pokazuje i pozwala zmieniać uprawnienia programów z Flatpak, np. czy mają dostęp do Twoich plików lub kamery.",
+            "en": "Shows and lets you change the permissions of Flatpak programs, for example whether they may reach your files or camera."
+          }
         },
         {
           "name": "Bottles",
@@ -456,7 +592,11 @@
             "pl": "Programy Windows w osobnych środowiskach.",
             "en": "Windows programs in separate environments."
           },
-          "flatpak": "com.usebottles.bottles"
+          "flatpak": "com.usebottles.bottles",
+          "help": {
+            "pl": "Uruchamia programy z Windows, każdy w osobnym, odizolowanym „środowisku”, żeby się nie psuły nawzajem.",
+            "en": "Runs Windows programs, each in its own isolated “environment” so they do not break one another."
+          }
         },
         {
           "name": "Obsidian",
@@ -465,7 +605,11 @@
             "pl": "Notatki w plikach Markdown.",
             "en": "Notes in Markdown files."
           },
-          "flatpak": "md.obsidian.Obsidian"
+          "flatpak": "md.obsidian.Obsidian",
+          "help": {
+            "pl": "Program do notatek zapisywanych jako zwykłe pliki tekstowe, z linkami między notatkami. Dobry do budowania własnej bazy wiedzy.",
+            "en": "A program for notes saved as plain text files, with links between notes. Good for building your own knowledge base."
+          }
         }
       ]
     }
@@ -488,7 +632,11 @@
         "Prism Launcher",
         "Discord",
         "OBS Studio"
-      ]
+      ],
+      "help": {
+        "pl": "Wszystko do grania w jednym kliknięciu: Steam, Lutris, Wine, Prism Launcher (Minecraft), Discord do rozmów i OBS do nagrywania. Wymaga włączonego multilib.",
+        "en": "Everything for gaming in one click: Steam, Lutris, Wine, Prism Launcher (Minecraft), Discord for chat and OBS for recording. Needs multilib enabled."
+      }
     },
     {
       "title": {
@@ -505,7 +653,11 @@
         "Okular",
         "Thunderbird",
         "Firefox"
-      ]
+      ],
+      "help": {
+        "pl": "Do pracy z dokumentami: LibreOffice (tekst, arkusze, prezentacje), Okular do PDF, Thunderbird do poczty i przeglądarka Firefox.",
+        "en": "For working with documents: LibreOffice (text, spreadsheets, presentations), Okular for PDFs, Thunderbird for email and the Firefox browser."
+      }
     },
     {
       "title": {
@@ -524,7 +676,11 @@
         "Git",
         "Narzędzia do kompilacji",
         "Konsole"
-      ]
+      ],
+      "help": {
+        "pl": "Narzędzia do pisania programów: edytory Code - OSS, Kate i Neovim, Git do śledzenia zmian, kompilator i terminal Konsole.",
+        "en": "Tools for writing programs: the editors Code - OSS, Kate and Neovim, Git for tracking changes, the compiler and the Konsole terminal."
+      }
     },
     {
       "title": {
@@ -542,7 +698,11 @@
         "Inkscape",
         "Kdenlive",
         "OBS Studio"
-      ]
+      ],
+      "help": {
+        "pl": "Do tworzenia: GIMP (zdjęcia), Krita (rysowanie), Inkscape (grafika wektorowa), Kdenlive (montaż filmów) i OBS (nagrywanie ekranu).",
+        "en": "For creating: GIMP (photos), Krita (drawing), Inkscape (vector graphics), Kdenlive (video editing) and OBS (screen recording)."
+      }
     }
   ]
 }

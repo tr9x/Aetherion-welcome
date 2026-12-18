@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDebug>
 #include <QDir>
 #include <QIcon>
 #include <QLocalServer>
@@ -27,8 +28,17 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     QCommandLineOption trayOption("tray", "Start hidden with the update notifier (used by autostart).");
     parser.addOption(trayOption);
+    QCommandLineOption checkHelpOption("check-help", "Self-test: list options that have no help text.");
+    parser.addOption(checkHelpOption);
     parser.process(app);
     const bool trayMode = parser.isSet(trayOption);
+    if (parser.isSet(checkHelpOption)) {
+        MainWindow window;
+        const QStringList missing = window.optionsWithoutHelp();
+        for (const QString &title : missing)
+            qCritical().noquote() << "no help text for:" << title;
+        return missing.isEmpty() ? 0 : 1;
+    }
 
     // One instance only: autostart plus a menu click must not run pacman twice.
     QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);

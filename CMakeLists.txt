@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(aetherion-welcome VERSION 1.0.8 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
+project(aetherion-welcome VERSION 1.0.9 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,6 +27,7 @@ qt_add_executable(aetherion-welcome
     app/notifier.hpp   app/notifier.cpp
     app/logfile.hpp    app/logfile.cpp
     app/wizard.hpp     app/wizard.cpp
+    app/help.hpp       app/help.cpp
 )
 
 target_compile_options(aetherion-welcome PRIVATE -Wall -Wextra -Wpedantic)
@@ -62,12 +63,17 @@ if(BUILD_TESTING)
     target_compile_options(test_news PRIVATE -Wall -Wextra -Wpedantic)
     target_link_libraries(test_news PRIVATE Qt6::Core Qt6::Network)
     qt_add_executable(test_notifier tests/test_notifier.cpp app/notifier.hpp app/notifier.cpp
-                      app/i18n.hpp app/i18n.cpp app/widgets.hpp app/widgets.cpp)
+                      app/i18n.hpp app/i18n.cpp app/widgets.hpp app/widgets.cpp app/help.hpp app/help.cpp)
     target_include_directories(test_notifier PRIVATE app)
     target_compile_options(test_notifier PRIVATE -Wall -Wextra -Wpedantic)
     target_link_libraries(test_notifier PRIVATE Qt6::Widgets)
     add_test(NAME update_notifier COMMAND test_notifier)
     add_test(NAME news_parser COMMAND test_news)
+    # Every option of the program must have a "?" help text (see help.cpp and data/apps.json).
+    add_test(NAME help_texts COMMAND aetherion-welcome --check-help)
+    set_tests_properties(help_texts PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/test-home;XDG_RUNTIME_DIR=${CMAKE_BINARY_DIR}/test-home"
+        TIMEOUT 60)
     qt_add_executable(test_catalog tests/test_catalog.cpp app/catalog.hpp app/catalog.cpp app/i18n.hpp app/i18n.cpp)
     target_include_directories(test_catalog PRIVATE app)
     target_compile_options(test_catalog PRIVATE -Wall -Wextra -Wpedantic)

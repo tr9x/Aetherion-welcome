@@ -45,6 +45,20 @@ Row makeRow(const QString &icon, QWidget *parent)
 
 // ---------------------------------------------------------------- Page
 
+void Page::attachHelp(Card *card, const Text &title, const Text &body)
+{
+    addHelpButton(qobject_cast<QHBoxLayout *>(card->layout()), card, title, body);
+}
+
+QStringList Page::optionsWithoutHelp() const
+{
+    QStringList missing;
+    for (const SearchEntry &entry : m_entries)
+        if (!entry.card->findChild<HelpButton *>())
+            missing << QString::fromUtf8(entry.title.pl);
+    return missing;
+}
+
 Page::Page(const Text &title, const Text &subtitle, QWidget *parent) : QScrollArea(parent)
 {
     setWidgetResizable(true);
@@ -316,7 +330,11 @@ FirstStepsPage::FirstStepsPage(QWidget *parent)
              {"Uruchamia po kolei zalecane, jeszcze niewykonane kroki",
               "Runs every recommended step that is not done yet, in order"});
     connect(m_runAll, &QPushButton::clicked, this, &FirstStepsPage::runRecommended);
-    m_layout->addWidget(m_runAll, 0, Qt::AlignLeft);
+    auto *runAllRow = new QHBoxLayout;
+    runAllRow->addWidget(m_runAll);
+    addHelpButton(runAllRow, m_content, {"Wykonaj wszystkie zalecane", "Run all recommended"}, {}, Qt::AlignVCenter);
+    runAllRow->addStretch();
+    m_layout->addLayout(runAllRow);
 
     const auto install = [](const QStringList &packages) { return rootCommand("install", packages); };
     const auto has = [](const QStringList &packages) {
@@ -399,6 +417,7 @@ void FirstStepsPage::addStep(const QString &icon, const Text &title, const Text 
             [this, title, commands] { emit runRequested({Task{title, commands}}); });
     m_layout->addWidget(row.card);
     m_steps.append({title, commands, isDone, recommended, false, badge, button});
+    attachHelp(row.card, title);
     m_entries.append({title, description, icon, row.card});
 }
 
@@ -493,6 +512,7 @@ SoftwarePage::SoftwarePage(QWidget *parent)
             card->setToolTip(tx({"Kliknij, aby zaznaczyć lub odznaczyć cały zestaw", "Click to select or clear the whole bundle"}));
             connect(card, &Card::clicked, this, [this, bundle] { selectBundle(bundle); });
             bundles->add(card);
+            attachHelp(card, bundle.title, bundle.help);
             m_entries.append({bundle.title, bundle.description, bundle.icon, card});
         }
     }
@@ -570,6 +590,7 @@ void SoftwarePage::addApp(CardGrid *grid, const CatalogApp &app, const QString &
     entry.vulkan32 = app.vulkan32;
     m_apps.append(entry);
     const QString shown = QIcon::hasThemeIcon(app.icon) ? app.icon : fallback;
+    attachHelp(card, app.title, app.help);
     m_entries.append({app.title, app.description, shown, card});
 }
 
@@ -833,6 +854,7 @@ QVBoxLayout *TroubleshootPage::addFix(const QString &icon, const Text &title, co
     row.layout->addWidget(button, 0, Qt::AlignVCenter);
     m_buttons.append(button);
     m_layout->addWidget(row.card);
+    attachHelp(row.card, title);
     m_entries.append({title, when, icon, row.card});
     return static_cast<QVBoxLayout *>(row.layout->itemAt(1)->layout());
 }

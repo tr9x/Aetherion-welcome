@@ -4,6 +4,7 @@
 
 #include <QFrame>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QPushButton>
@@ -91,6 +92,31 @@ private:
     QString m_value;
     bool m_copied = false;
 };
+
+// Round "?" button: opens a small popup with a plain-language explanation of an option.
+class HelpButton final : public QToolButton {
+    Q_OBJECT
+public:
+    HelpButton(const Text &title, const Text &body, QWidget *parent = nullptr);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void enterEvent(QEnterEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+
+private:
+    void updateTexts();
+    void showHelp();
+
+    Text m_title;
+    Text m_body;
+    bool m_hover = false;
+};
+
+// Adds a "?" button for `title` at the end of a horizontal layout; returns nullptr when `body`
+// is empty and no text is known for the title.
+HelpButton *addHelpButton(QHBoxLayout *layout, QWidget *parent, const Text &title, const Text &body = {},
+                          Qt::Alignment alignment = Qt::AlignTop);
 
 QLabel *makeLabel(QWidget *parent, qreal scale = 1.0, bool bold = false);
 QLabel *makeIcon(const QString &themeName, int size, QWidget *parent,

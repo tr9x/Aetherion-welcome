@@ -55,10 +55,17 @@ FirstRunWizard::FirstRunWizard(const SystemState &state, QWidget *parent) : QDia
         m_pages->addWidget(page);
         return layout;
     };
-    const auto radio = [this](QVBoxLayout *layout, const Text &text) {
+    const auto addRow = [this](QVBoxLayout *layout, QWidget *option, const Text &title, const Text &help) {
+        auto *row = new QHBoxLayout;
+        row->addWidget(option);
+        addHelpButton(row, this, title, help, Qt::AlignVCenter);
+        row->addStretch();
+        layout->addLayout(row);
+    };
+    const auto radio = [this, &addRow](QVBoxLayout *layout, const Text &text) {
         auto *button = new QRadioButton(this);
         bindLabel(button, text);
-        layout->addWidget(button);
+        addRow(layout, button, text, {});
         return button;
     };
 
@@ -104,7 +111,7 @@ FirstRunWizard::FirstRunWizard(const SystemState &state, QWidget *parent) : QDia
         if (!app)
             continue;
         auto *button = new QRadioButton(app->name, this);
-        browser->addWidget(button);
+        addRow(browser, button, app->title, app->help);
         m_browserGroup->addButton(button, static_cast<int>(m_browserNames.size()));
         m_browserNames << app->name;
         if (isInstalled(m_state, *app)) {
@@ -126,7 +133,7 @@ FirstRunWizard::FirstRunWizard(const SystemState &state, QWidget *parent) : QDia
         m_texts.append([check, bundle] {
             check->setText(tx(bundle.title) + " — " + tx(bundle.description));
         });
-        bundles->addWidget(check);
+        addRow(bundles, check, bundle.title, bundle.help);
         connect(check, &QCheckBox::toggled, this, &FirstRunWizard::updateSummary);
         m_bundleChecks.append(check);
         m_bundleApps.append(bundle.apps);

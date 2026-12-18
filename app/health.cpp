@@ -108,6 +108,7 @@ HealthPage::Row HealthPage::addRow(const QString &icon, const Text &title)
     auto *badge = new Badge(card);
     layout->addWidget(badge, 0, Qt::AlignVCenter);
     m_layout->addWidget(card);
+    attachHelp(card, title);
     m_entries.append({title, title, icon, card});
     return {badge, detail};
 }
@@ -128,6 +129,7 @@ QVBoxLayout *HealthPage::addSection(const QString &icon, const Text &title, cons
     texts->addWidget(text);
     layout->addLayout(texts, 1);
     m_layout->addWidget(card);
+    attachHelp(card, title);
     m_entries.append({title, description, icon, card});
     return texts;
 }

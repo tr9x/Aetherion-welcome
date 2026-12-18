@@ -1,6 +1,11 @@
 #include "widgets.hpp"
 
+#include "help.hpp"
+
+#include <QApplication>
 #include <QClipboard>
+#include <QScreen>
+#include <QVBoxLayout>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QGuiApplication>
@@ -245,4 +250,106 @@ QLabel *makeIcon(const QString &themeName, int size, QWidget *parent, const QStr
     label->setPixmap(themeIcon(themeName, fallback).pixmap(size, size));
     label->setFixedSize(size, size);
     return label;
+}
+
+// ---------------------------------------------------------------- Help
+
+namespace {
+
+class HelpPopup final : public QFrame {
+public:
+    HelpPopup(const QString &title, const QString &body, QWidget *parent) : QFrame(parent, Qt::Popup)
+    {
+        setAttribute(Qt::WA_DeleteOnClose);
+        setFrameShape(QFrame::StyledPanel);
+        setAutoFillBackground(true);
+        setBackgroundRole(QPalette::Base);
+        auto *layout = new QVBoxLayout(this);
+        layout->setContentsMargins(16, 14, 16, 14);
+        layout->setSpacing(8);
+        auto *heading = makeLabel(this, 1.1, true);
+        heading->setText(title);
+        auto *text = makeLabel(this);
+        text->setText(body);
+        text->setMinimumWidth(340);
+        text->setMaximumWidth(420);
+        layout->addWidget(heading);
+        layout->addWidget(text);
+    }
+};
+
+} // namespace
+
+HelpButton::HelpButton(const Text &title, const Text &body, QWidget *parent)
+    : QToolButton(parent), m_title(title), m_body(body)
+{
+    setFixedSize(24, 24);
+    setCursor(Qt::PointingHandCursor);
+    setFocusPolicy(Qt::StrongFocus);
+    connect(this, &QToolButton::clicked, this, &HelpButton::showHelp);
+    connect(&Language::instance(), &Language::changed, this, &HelpButton::updateTexts);
+    updateTexts();
+}
+
+void HelpButton::updateTexts()
+{
+    setToolTip(tx({"Co to jest? Kliknij, aby zobaczyć opis", "What is this? Click to see a description"}));
+    setAccessibleName(tx({"Pomoc: ", "Help: "}) + tx(m_title));
+}
+
+void HelpButton::showHelp()
+{
+    auto *popup = new HelpPopup(tx(m_title), tx(m_body), window());
+    popup->adjustSize();
+    QPoint position = mapToGlobal(QPoint(0, height() + 4));
+    if (const QScreen *screen = this->screen()) {
+        const QRect area = screen->availableGeometry();
+        position.setX(qBound(area.left(), position.x(), qMax(area.left(), area.right() - popup->width())));
+        if (position.y() + popup->height() > area.bottom())
+            position.setY(mapToGlobal(QPoint(0, -4)).y() - popup->height()); // no room below: open above
+    }
+    popup->move(position);
+    popup->show();
+}
+
+void HelpButton::enterEvent(QEnterEvent *event)
+{
+    m_hover = true;
+    update();
+    QToolButton::enterEvent(event);
+}
+
+void HelpButton::leaveEvent(QEvent *event)
+{
+    m_hover = false;
+    update();
+    QToolButton::leaveEvent(event);
+}
+
+void HelpButton::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QPalette &colors = palette();
+    const bool active = m_hover || hasFocus();
+    const QRectF circle = QRectF(rect()).adjusted(2, 2, -2, -2);
+    painter.setPen(QPen(active ? colors.color(QPalette::Highlight) : colors.color(QPalette::Mid), 1.4));
+    painter.setBrush(active ? QBrush(colors.color(QPalette::Highlight)) : QBrush(Qt::NoBrush));
+    painter.drawEllipse(circle);
+    painter.setPen(active ? colors.color(QPalette::HighlightedText) : colors.color(QPalette::Text));
+    QFont font = painter.font();
+    font.setBold(true);
+    painter.setFont(font);
+    painter.drawText(circle, Qt::AlignCenter, QStringLiteral("?"));
+}
+
+HelpButton *addHelpButton(QHBoxLayout *layout, QWidget *parent, const Text &title, const Text &body,
+                          Qt::Alignment alignment)
+{
+    const Text text = body.pl && *body.pl ? body : helpFor(title);
+    if (!layout || !*text.pl)
+        return nullptr;
+    auto *button = new HelpButton(title, text, parent);
+    layout->addWidget(button, 0, alignment);
+    return button;
 }

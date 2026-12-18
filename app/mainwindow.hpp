@@ -23,6 +23,8 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 
     void bringToFront();
+    // Options without a "?" help text, for the --check-help self-test.
+    QStringList optionsWithoutHelp() const;
     // Called when another instance was started with --tray.
     void ensureTray();
 
