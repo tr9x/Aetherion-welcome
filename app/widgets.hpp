@@ -7,9 +7,28 @@
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
+#include <QPainter>
 #include <QPushButton>
 #include <QToolButton>
 #include <QVariantAnimation>
+
+// The one "look here" effect used everywhere: a soft frame that breathes a few times and fades out.
+// Hint (accent colour) guides the user to an option; Problem (warning colour) marks something broken.
+namespace attention {
+enum class Kind { Hint, Problem };
+inline constexpr int Cycles = 4;
+inline constexpr int BreathMs = 1500;
+inline constexpr int DurationMs = Cycles * BreathMs;
+
+// 0..1 for progress 0..1; starts and ends at 0, so the effect fades in and out without a jump.
+qreal wave(qreal progress);
+QColor color(Kind kind, const QPalette &palette);
+// Draws the glow inside `rect`: a faint tint, a bright border and a few fading inner rings.
+void paint(QPainter &painter, const QRectF &rect, qreal radius, const QColor &color, qreal wave);
+} // namespace attention
+
+QColor warningColor();
+QColor successColor();
 
 // Rounded panel painted from the current QPalette, so Breeze light/dark just works.
 // A clickable card reacts to hover, focus, Space and Enter.
@@ -21,7 +40,9 @@ public:
     explicit Card(QWidget *parent = nullptr, Style style = Style::Normal);
     void setClickable(bool clickable);
     void setSelected(bool selected);
-    void flash();
+    using Attention = attention::Kind;
+    // Breathes the attention effect around the card (restarts it if it is already running).
+    void pulse(Attention kind = Attention::Hint);
 
 signals:
     void clicked();
@@ -40,7 +61,8 @@ private:
 
     Style m_style;
     QVariantAnimation m_hover;
-    QVariantAnimation m_flash;
+    QVariantAnimation m_pulse;
+    attention::Kind m_pulseKind = attention::Kind::Hint;
     bool m_clickable = false;
     bool m_selected = false;
 };

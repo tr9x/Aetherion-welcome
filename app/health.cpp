@@ -1,5 +1,9 @@
 #include "health.hpp"
 
+#include "logdialog.hpp"
+#include "servicesdialog.hpp"
+#include "targets.hpp"
+
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QMessageBox>
@@ -20,13 +24,20 @@ HealthPage::HealthPage(QWidget *parent)
     connect(m_refresh, &QPushButton::clicked, this, &HealthPage::refresh);
     m_layout->addWidget(m_refresh, 0, Qt::AlignLeft);
 
-    m_services = addRow("preferences-system-services", {"Usługi systemowe", "System services"});
-    m_journal = addRow("dialog-warning", {"Błędy w dzienniku od startu", "Journal errors since boot"});
-    m_reboot = addRow("system-reboot", {"Restart systemu", "System restart"});
-    m_disk = addRow("drive-harddisk", {"Miejsce na dysku", "Disk space"});
-    m_upgrade = addRow("system-software-update", {"Ostatnia aktualizacja", "Last upgrade"});
-    m_config = addRow("document-edit", {"Pliki .pacnew", ".pacnew files"});
-    m_orphans = addRow("edit-clear-all", {"Osierocone pakiety", "Orphaned packages"});
+    m_services = addRow("preferences-system-services", {"Usługi systemowe", "System services"},
+                        {"Pokaż usługi", "Show services"}, [this] { openServices(); });
+    m_journal = addRow("dialog-warning", {"Błędy w dzienniku od startu", "Journal errors since boot"},
+                       {"Pokaż błędy", "Show errors"}, [this] { showJournal(); });
+    m_reboot = addRow("system-reboot", {"Restart systemu", "System restart"},
+                      {"Uruchom ponownie", "Restart now"}, [this] { restartSystem(); });
+    m_disk = addRow("drive-harddisk", {"Miejsce na dysku", "Disk space"}, {"Zwolnij miejsce", "Free up space"},
+                    [this] { emit navigateTo(page::Troubleshoot, target::DiskFull); });
+    m_upgrade = addRow("system-software-update", {"Ostatnia aktualizacja", "Last upgrade"},
+                       {"Aktualizuj", "Upgrade"}, [this] { emit navigateTo(page::FirstSteps, target::Upgrade); });
+    m_config = addRow("document-edit", {"Pliki .pacnew", ".pacnew files"}, {"Przejrzyj", "Review"},
+                      [this] { emit navigateTo(page::Troubleshoot, target::Pacnew); });
+    m_orphans = addRow("edit-clear-all", {"Osierocone pakiety", "Orphaned packages"}, {"Usuń", "Remove"},
+                       [this] { emit navigateTo(page::Troubleshoot, target::DiskFull); });
 
     QVBoxLayout *snapshots = addSection(
         "document-save", {"Migawki (Timeshift)", "Snapshots (Timeshift)"},
@@ -90,9 +101,11 @@ HealthPage::HealthPage(QWidget *parent)
     });
 }
 
-HealthPage::Row HealthPage::addRow(const QString &icon, const Text &title)
+HealthPage::Row HealthPage::addRow(const QString &icon, const Text &title, const Text &actionLabel,
+                                   const std::function<void()> &action)
 {
     auto *card = new Card(m_content);
+    card->setClickable(true);
     auto *layout = new QHBoxLayout(card);
     layout->setContentsMargins(14, 10, 14, 10);
     layout->setSpacing(14);
@@ -107,10 +120,53 @@ HealthPage::Row HealthPage::addRow(const QString &icon, const Text &title)
     layout->addLayout(texts, 1);
     auto *badge = new Badge(card);
     layout->addWidget(badge, 0, Qt::AlignVCenter);
+    auto *button = new QPushButton(card);
+    bindText(button, actionLabel, actionLabel);
+    layout->addWidget(button, 0, Qt::AlignVCenter);
+    connect(button, &QPushButton::clicked, this, action);
+    connect(card, &Card::clicked, this, [button, action] {
+        if (button->isEnabled())
+            action();
+    });
     m_layout->addWidget(card);
     attachHelp(card, title);
     m_entries.append({title, title, icon, card});
-    return {badge, detail};
+    return {card, badge, detail, button};
+}
+
+void HealthPage::openServices()
+{
+    ServicesDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted || !dialog.restart())
+        return;
+    const auto restart = *dialog.restart();
+    if (restart.user) {
+        emit runRequested({Task{{"Restart usługi użytkownika", "Restart user service"},
+                                {{"systemctl", {"--user", "restart", restart.unit}}}}});
+    } else {
+        emit runRequested({Task{{"Restart usługi systemowej", "Restart system service"},
+                                {rootCommand("restart-unit", {restart.unit})}}});
+    }
+}
+
+void HealthPage::showJournal()
+{
+    LogViewDialog(tx({"Błędy w dzienniku od startu", "Journal errors since boot"}), "journalctl",
+                  {"-b", "-p", "3", "-n", "300", "--no-pager", "-o", "short-iso"}, this)
+        .exec();
+}
+
+void HealthPage::restartSystem()
+{
+    const auto answer = QMessageBox::question(
+        this, tx({"Uruchomić ponownie?", "Restart now?"}),
+        tx({"Komputer uruchomi się ponownie od razu. Zapisz otwarte dokumenty i zamknij programy.",
+            "The computer restarts right away. Save your open documents and close your programs."}),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer == QMessageBox::Yes && !QProcess::startDetached("systemctl", {"reboot"}))
+        QMessageBox::warning(this, tx({"Nie udało się", "Failed"}),
+                             tx({"Nie można zlecić restartu. Uruchom ponownie z menu Plasmy.",
+                                 "Could not ask for a restart. Restart from the Plasma menu."}));
 }
 
 QVBoxLayout *HealthPage::addSection(const QString &icon, const Text &title, const Text &description)
@@ -220,6 +276,30 @@ void HealthPage::show(const HealthReport &report)
         set(m_orphans, Kind::Neutral, QString::number(report.orphans),
             tx({"Nic ich nie wymaga. Usuniesz je w Rozwiązywaniu problemów.",
                 "Nothing depends on them. Remove them in Troubleshooting."}));
+
+    m_services.action->setEnabled(true);
+    m_journal.action->setEnabled(report.journalErrors > 0);
+    m_reboot.action->setEnabled(report.rebootNeeded);
+    m_config.action->setEnabled(!report.pacnew.isEmpty());
+    m_orphans.action->setEnabled(report.orphans > 0);
+    m_disk.action->setEnabled(true);
+    m_upgrade.action->setEnabled(true);
+
+    // Rows that turned bad breathe once when the page shows them; they do not repeat on every refresh.
+    const QList<std::pair<const Row *, bool>> problems = {
+        {&m_services, !report.failedUnits.isEmpty()}, {&m_journal, report.journalErrors > 0},
+        {&m_reboot, report.rebootNeeded},
+        {&m_disk, report.diskUsedPercent >= 90},
+        {&m_upgrade, report.daysSinceUpgrade >= 14},
+        {&m_config, !report.pacnew.isEmpty()}};
+    for (const auto &[row, bad] : problems) {
+        if (!bad)
+            m_pulsed.remove(row->card);
+        else if (!m_pulsed.contains(row->card) && isVisible()) {
+            m_pulsed.insert(row->card);
+            pulse(row->card, Card::Attention::Problem);
+        }
+    }
 
     m_history->setPlainText(report.history.isEmpty()
                                 ? tx({"Brak wpisów lub brak dostępu do /var/log/pacman.log.",

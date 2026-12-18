@@ -28,7 +28,7 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     QCommandLineOption trayOption("tray", "Start hidden with the update notifier (used by autostart).");
     parser.addOption(trayOption);
-    QCommandLineOption checkHelpOption("check-help", "Self-test: list options that have no help text.");
+    QCommandLineOption checkHelpOption("check-help", "Self-test: options without help text and links to missing options.");
     parser.addOption(checkHelpOption);
     parser.process(app);
     const bool trayMode = parser.isSet(trayOption);
@@ -37,7 +37,10 @@ int main(int argc, char *argv[])
         const QStringList missing = window.optionsWithoutHelp();
         for (const QString &title : missing)
             qCritical().noquote() << "no help text for:" << title;
-        return missing.isEmpty() ? 0 : 1;
+        const QStringList broken = window.brokenLinks();
+        for (const QString &title : broken)
+            qCritical().noquote() << "link to a missing option:" << title;
+        return missing.isEmpty() && broken.isEmpty() ? 0 : 1;
     }
 
     // One instance only: autostart plus a menu click must not run pacman twice.

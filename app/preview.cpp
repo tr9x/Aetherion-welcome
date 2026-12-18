@@ -46,6 +46,8 @@ QString explain(const Command &command)
         return tx({"Instalacja i włączenie zapory ufw", "Install and enable the ufw firewall"});
     if (action == "enable-flathub")
         return tx({"Instalacja Flatpak i dodanie Flathub", "Install Flatpak and add Flathub"});
+    if (action == "restart-unit")
+        return tx({"Ponowne uruchomienie usługi z błędem: ", "Restart the failed service: "}) + rest;
     if (action == "remove-packages")
         return tx({"Usunięcie pakietów (z niepotrzebnymi zależnościami): ", "Remove packages (with unneeded dependencies): "}) + rest;
     if (action == "setup-printing")

@@ -25,6 +25,8 @@ public:
     void bringToFront();
     // Options without a "?" help text, for the --check-help self-test.
     QStringList optionsWithoutHelp() const;
+    // Links (see targets.hpp) that no longer lead to an existing option.
+    QStringList brokenLinks() const;
     // Called when another instance was started with --tray.
     void ensureTray();
 
@@ -44,6 +46,8 @@ private:
     bool setNotifications(bool enabled);
     void quitProgram();
     void runWizard();
+    // Opens a page and makes one of its options breathe.
+    void goTo(int page, const QString &option);
     void maybeShowWizard();
 
     TaskRunner m_runner;

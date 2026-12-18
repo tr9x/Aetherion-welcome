@@ -117,3 +117,12 @@ install_local() {
     [[ $name == yay ]] || die "the file is not the yay package"
     pacman -U --noconfirm -- "$copy/$base"
 }
+
+# Restarts one service, but only a failed one, so this action cannot be used to stop healthy services.
+restart_failed_unit() {
+    (($# == 1)) || die "restart-unit needs exactly one unit name"
+    local unit=$1
+    [[ $unit =~ ^[A-Za-z0-9][A-Za-z0-9@:_.-]*\.service$ ]] || die "invalid unit name: $unit"
+    systemctl is-failed --quiet -- "$unit" || die "$unit has not failed; refusing to restart it"
+    systemctl restart -- "$unit"
+}

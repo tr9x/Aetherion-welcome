@@ -36,6 +36,17 @@ kilka razy.
 a wpis z polem `"flatpak": "id.aplikacji"` zamiast `"packages"` instaluje program z Flathub (wymaga
 kroku „Flatpak i Flathub”). Nieznane nazwy w zestawie są pomijane.
 
+**Wyróżnianie opcji (pulsowanie):** jeden efekt w całym programie (`attention` w `app/widgets.cpp`): miękka
+ramka „oddycha” cztery razy i znika. Kolor akcentu prowadzi do opcji (kafelki z Powitania, przyciski na
+„Zdrowiu systemu”, wyszukiwarka), kolor ostrzegawczy oznacza coś zepsutego (usługi z błędem, problemy na
+„Zdrowiu systemu”). Cele przejść są w `app/targets.hpp`, a `--check-help` sprawdza, że nadal istnieją.
+
+**Zdrowie systemu:** każdy wiersz ma przycisk (klik w wiersz robi to samo). „Usługi systemowe” otwierają okno
+z listą usług, gdzie te z błędem pulsują; można zobaczyć ich dziennik i uruchomić je ponownie (akcja roota
+`restart-unit` działa tylko na usługach ze stanem „failed”). Błędy dziennika otwierają podgląd, restart
+systemu pyta o potwierdzenie, a dysk, aktualizacja, `.pacnew` i osierocone pakiety przenoszą do właściwej
+naprawy i podświetlają ją.
+
 **Przycisk „?” przy każdej opcji:** kliknięcie pokazuje opis prostym językiem dla początkujących. Teksty
 leżą w `app/help.cpp` (kroki, naprawy, narzędzia, zdrowie systemu), a opisy programów i zestawów w polu
 `"help"` w `data/apps.json` (bez niego pokazuje się zwykły opis). Test `help_texts` (`aetherion-welcome
@@ -96,6 +107,8 @@ Zrób migawkę maszyny, potem sprawdź po kolei:
 - [ ] zainstalowany program ma kosz; odinstalowanie pyta o hasło i znika z listy zainstalowanych
 - [ ] program z Flathub instaluje się po włączeniu Flatpak; Polkit Flatpaka może poprosić o hasło
 - [ ] kreatory drukarki, Bluetooth i zasilania (na laptopie) kończą się powodzeniem
+- [ ] kafelki z Powitania (Aktualizacje, Dysk, Zapora, Migawki) otwierają właściwą stronę i podświetlają opcję
+- [ ] „Zdrowie systemu” → „Pokaż usługi”: usługi z błędem pulsują, „Uruchom ponownie” działa po podaniu hasła
 - [ ] „?” przy opcjach otwiera opis, który zamyka się kliknięciem poza nim, także po zmianie języka
 - [ ] kreator pojawia się raz przy pierwszym starcie; przełączenie języka w kroku 1 zmienia cały program
 - [ ] kreator: motyw, przeglądarka i zestaw instalują się dopiero po „Zakończ”, zainstalowane programy są pomijane

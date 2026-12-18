@@ -2,6 +2,7 @@
 
 #include "config.hpp"
 #include "help.hpp"
+#include "targets.hpp"
 #include "preview.hpp"
 #include "tools.hpp"
 #include "wizard.hpp"
@@ -154,7 +155,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         m_search->setFocus(Qt::ShortcutFocusReason);
         m_search->selectAll();
     });
-    connect(welcome, &WelcomePage::navigate, m_nav, qOverload<int>(&QListWidget::setCurrentRow));
+    connect(welcome, &WelcomePage::navigate, this, &MainWindow::goTo);
+    connect(m_health, &HealthPage::navigateTo, this, &MainWindow::goTo);
     connect(welcome, &WelcomePage::notify, this, [this](const Text &message) {
         m_message = message;
         updateStatus();
@@ -487,6 +489,27 @@ void MainWindow::closeEvent(QCloseEvent *event)
     m_probe.waitForFinished();
     event->accept();
     QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+}
+
+void MainWindow::goTo(int page, const QString &option)
+{
+    m_nav->setCurrentRow(page);
+    if (!option.isEmpty())
+        m_pages.at(page)->revealOption(option);
+}
+
+QStringList MainWindow::brokenLinks() const
+{
+    QStringList broken;
+    for (const Target &target : allTargets) {
+        const auto &entries = m_pages.at(target.page)->searchEntries();
+        const bool found = std::any_of(entries.cbegin(), entries.cend(), [&target](const SearchEntry &entry) {
+            return QLatin1String(entry.title.pl) == QLatin1String(target.title);
+        });
+        if (!found)
+            broken << QString::fromUtf8(target.title);
+    }
+    return broken;
 }
 
 QStringList MainWindow::optionsWithoutHelp() const

@@ -1,5 +1,7 @@
 #include "pages.hpp"
 
+#include "targets.hpp"
+
 #include "config.hpp"
 
 #include <QDesktopServices>
@@ -103,13 +105,30 @@ void Page::retranslateUi()
         setter();
 }
 
-void Page::reveal(Card *card)
+void Page::reveal(Card *card, Card::Attention kind)
 {
-    // Let the stacked widget lay the page out before scrolling to the card.
-    QTimer::singleShot(0, this, [this, card] {
+    // Let the stacked widget lay the page out and finish its fade-in before scrolling and pulsing.
+    QTimer::singleShot(0, this, [this, card, kind] {
         ensureWidgetVisible(card, 0, 80);
-        card->flash();
+        pulse(card, kind);
     });
+}
+
+void Page::pulse(Card *card, Card::Attention kind)
+{
+    QTimer::singleShot(220, card, [card, kind] { card->pulse(kind); });
+}
+
+bool Page::revealOption(const QString &title, Card::Attention kind)
+{
+    for (const SearchEntry &entry : std::as_const(m_entries)) {
+        if (title == QLatin1String(entry.title.pl)) {
+            reveal(entry.card, kind);
+            return true;
+        }
+    }
+    qWarning("No option called \"%s\" on this page", qPrintable(title));
+    return false;
 }
 
 void Page::applyState(const SystemState &) {}
@@ -152,7 +171,7 @@ WelcomePage::WelcomePage(QWidget *parent)
     auto *buttons = new QHBoxLayout;
     m_continue = new QPushButton(hero);
     m_continue->setIcon(themeIcon("system-run"));
-    connect(m_continue, &QPushButton::clicked, this, [this] { emit navigate(1); });
+    connect(m_continue, &QPushButton::clicked, this, [this] { emit navigate(page::FirstSteps, {}); });
     auto *settings = new QPushButton(hero);
     settings->setIcon(themeIcon("preferences-system"));
     bindText(settings, {"Ustawienia systemowe KDE", "KDE System Settings"},
@@ -186,10 +205,14 @@ WelcomePage::WelcomePage(QWidget *parent)
     m_layout->addWidget(hero);
 
     auto *grid = new CardGrid(250, 2, m_content);
-    m_updates = addTile(grid, "system-software-update", {"Aktualizacje", "Updates"}, 1);
-    m_disk = addTile(grid, "drive-harddisk", {"Dysk systemowy", "System disk"}, 3);
-    m_firewall = addTile(grid, "security-high", {"Zapora sieciowa", "Firewall"}, 1);
-    m_snapshots = addTile(grid, "document-save", {"Migawki (Timeshift)", "Snapshots (Timeshift)"}, 1);
+    m_updates = addTile(grid, "system-software-update", {"Aktualizacje", "Updates"}, page::FirstSteps,
+                        target::Upgrade);
+    m_disk = addTile(grid, "drive-harddisk", {"Dysk systemowy", "System disk"}, page::Troubleshoot,
+                     target::DiskFull);
+    m_firewall = addTile(grid, "security-high", {"Zapora sieciowa", "Firewall"}, page::FirstSteps,
+                         target::Firewall);
+    m_snapshots = addTile(grid, "document-save", {"Migawki (Timeshift)", "Snapshots (Timeshift)"}, page::FirstSteps,
+                          target::Snapshots);
     m_layout->addWidget(grid);
 
     auto *shortcuts = new CardGrid(250, 2, m_content);
@@ -199,9 +222,9 @@ WelcomePage::WelcomePage(QWidget *parent)
         bindText(tile.hint, text);
     };
     addShortcut("system-software-install", {"Instalator programów", "Software Installer"},
-                {"Popularne aplikacje w jednym miejscu", "Popular applications in one place"}, 2);
+                {"Popularne aplikacje w jednym miejscu", "Popular applications in one place"}, page::Software);
     addShortcut("tools-wizard", {"Rozwiązywanie problemów", "Troubleshooting"},
-                {"Gotowe naprawy typowych usterek", "Ready-made fixes for common faults"}, 3);
+                {"Gotowe naprawy typowych usterek", "Ready-made fixes for common faults"}, page::Troubleshoot);
     m_layout->addWidget(shortcuts);
 
     if (m_live) {
@@ -223,7 +246,8 @@ WelcomePage::WelcomePage(QWidget *parent)
     bind([this] { refresh(); });
 }
 
-WelcomePage::Tile WelcomePage::addTile(CardGrid *grid, const QString &icon, const Text &title, int page)
+WelcomePage::Tile WelcomePage::addTile(CardGrid *grid, const QString &icon, const Text &title, int page,
+                                       const char *option)
 {
     auto *card = new Card(grid);
     card->setClickable(true);
@@ -241,7 +265,7 @@ WelcomePage::Tile WelcomePage::addTile(CardGrid *grid, const QString &icon, cons
     texts->addWidget(value);
     texts->addWidget(hint);
     layout->addLayout(texts, 1);
-    connect(card, &Card::clicked, this, [this, page] { emit navigate(page); });
+    connect(card, &Card::clicked, this, [this, page, option] { emit navigate(page, option ? QString::fromUtf8(option) : QString()); });
     bind([card, title] { card->setAccessibleName(tx(title)); });
     grid->add(card);
     return {card, value, hint};

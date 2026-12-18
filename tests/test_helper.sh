@@ -8,9 +8,16 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin" "$work/lib" "$work/home"
 
-for command in pacman-key systemctl timedatectl ufw paccache flatpak timeshift; do
+for command in pacman-key timedatectl ufw paccache flatpak timeshift; do
     printf '#!/bin/sh\necho "STUB %s $*"\n' "$command" >"$work/bin/$command"
 done
+cat >"$work/bin/systemctl" <<'STUB'
+#!/bin/sh
+if [ "$1" = is-failed ]; then
+    exit "${STUB_UNIT_OK:-0}" # exit status 0 means "the unit has failed"
+fi
+echo "STUB systemctl $*"
+STUB
 cat >"$work/bin/pacman" <<'STUB'
 #!/bin/sh
 if [ "$1" = -Qq ] && [ "$2" = tlp ]; then
@@ -72,6 +79,13 @@ exec 9<&-
 ! run bogus >/dev/null 2>&1 || fail "unknown action accepted"
 ! run tune-pacman >/dev/null 2>&1 || fail "system action reachable from the package helper"
 ! run_system install btop >/dev/null 2>&1 || fail "package action reachable from the system helper"
+run_system restart-unit cups.service | grep -q 'systemctl restart -- cups.service' || fail "restart-unit"
+! STUB_UNIT_OK=1 run_system restart-unit sshd.service >/dev/null 2>&1 || fail "healthy unit was restarted"
+! run_system restart-unit '--now.service' >/dev/null 2>&1 || fail "option accepted as unit"
+! run_system restart-unit 'a;b.service' >/dev/null 2>&1 || fail "shell characters accepted as unit"
+! run_system restart-unit cups.timer >/dev/null 2>&1 || fail "non-service accepted"
+! run_system restart-unit a.service b.service >/dev/null 2>&1 || fail "two units accepted"
+! run restart-unit cups.service >/dev/null 2>&1 || fail "restart reachable from the package helper"
 ! run_system remove-packages -dd >/dev/null 2>&1 || fail "option accepted as package to remove"
 [[ $(run_system remove-packages firefox) == *"pacman -Rns --noconfirm -- firefox"* ]] || fail "remove command"
 ! run remove-packages firefox >/dev/null 2>&1 || fail "removal reachable from the package helper"

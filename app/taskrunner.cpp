@@ -7,7 +7,7 @@ Command rootCommand(const QString &action, const QStringList &args)
 {
     // Configuration changes live in a second helper whose polkit rule never remembers the password.
     static const QSet<QString> system{"tune-pacman", "enable-multilib", "setup-ufw",
-                                      "remove-orphans", "remove-packages", "rtc-local", "rtc-utc"};
+                                      "remove-orphans", "remove-packages", "restart-unit", "rtc-local", "rtc-utc"};
     const QString helper = system.contains(action) ? QStringLiteral(HELPER_DIR "/aetherion-helper-system")
                                                    : QStringLiteral(HELPER_DIR "/aetherion-helper");
     return {"pkexec", QStringList{helper, action} + args};

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(aetherion-welcome VERSION 1.0.9 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
+project(aetherion-welcome VERSION 1.0.10 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,10 @@ qt_add_executable(aetherion-welcome
     app/logfile.hpp    app/logfile.cpp
     app/wizard.hpp     app/wizard.cpp
     app/help.hpp       app/help.cpp
+    app/services.hpp   app/services.cpp
+    app/logdialog.hpp  app/logdialog.cpp
+    app/servicesdialog.hpp app/servicesdialog.cpp
+    app/targets.hpp
 )
 
 target_compile_options(aetherion-welcome PRIVATE -Wall -Wextra -Wpedantic)
@@ -74,6 +78,11 @@ if(BUILD_TESTING)
     set_tests_properties(help_texts PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_BINARY_DIR}/test-home;XDG_RUNTIME_DIR=${CMAKE_BINARY_DIR}/test-home"
         TIMEOUT 60)
+    qt_add_executable(test_services tests/test_services.cpp app/services.hpp app/services.cpp)
+    target_include_directories(test_services PRIVATE app)
+    target_compile_options(test_services PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(test_services PRIVATE Qt6::Core)
+    add_test(NAME service_list COMMAND test_services)
     qt_add_executable(test_catalog tests/test_catalog.cpp app/catalog.hpp app/catalog.cpp app/i18n.hpp app/i18n.cpp)
     target_include_directories(test_catalog PRIVATE app)
     target_compile_options(test_catalog PRIVATE -Wall -Wextra -Wpedantic)

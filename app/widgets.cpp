@@ -13,11 +13,60 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <cmath>
+
+QColor warningColor()
+{
+    return QColor(0xf6, 0x74, 0x00);
+}
+
+QColor successColor()
+{
+    return QColor(0x27, 0xae, 0x60);
+}
+
+namespace attention {
+
+qreal wave(qreal progress)
+{
+    const qreal s = std::sin(M_PI * Cycles * std::clamp(progress, 0.0, 1.0));
+    return s * s;
+}
+
+QColor color(Kind kind, const QPalette &palette)
+{
+    return kind == Kind::Problem ? warningColor() : palette.color(QPalette::Highlight);
+}
+
+void paint(QPainter &painter, const QRectF &rect, qreal radius, const QColor &color, qreal wave)
+{
+    if (wave < 0.01)
+        return;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    QColor tint = color;
+    tint.setAlphaF(0.12 * wave);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(tint);
+    painter.drawRoundedRect(rect, radius, radius);
+    painter.setBrush(Qt::NoBrush);
+    for (int ring = 0; ring < 4; ++ring) {
+        QColor stroke = color;
+        stroke.setAlphaF(wave * (ring == 0 ? 1.0 : 0.42 - 0.09 * ring));
+        painter.setPen(QPen(stroke, ring == 0 ? 2.0 : 2.5));
+        const qreal inset = ring == 0 ? 0.0 : 1.0 + 2.5 * ring;
+        painter.drawRoundedRect(rect.adjusted(inset, inset, -inset, -inset), qMax(2.0, radius - inset),
+                                qMax(2.0, radius - inset));
+    }
+    painter.restore();
+}
+
+} // namespace attention
 
 Card::Card(QWidget *parent, Style style) : QFrame(parent), m_style(style)
 {
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
-    for (QVariantAnimation *animation : {&m_hover, &m_flash}) {
+    for (QVariantAnimation *animation : {&m_hover, &m_pulse}) {
         animation->setStartValue(0.0);
         animation->setEndValue(0.0);
         connect(animation, &QVariantAnimation::valueChanged, this, qOverload<>(&QWidget::update));
@@ -39,13 +88,15 @@ void Card::setSelected(bool selected)
     update();
 }
 
-void Card::flash()
+void Card::pulse(Attention kind)
 {
-    m_flash.setDuration(1400);
-    m_flash.setStartValue(1.0);
-    m_flash.setEndValue(0.0);
-    m_flash.setEasingCurve(QEasingCurve::InCubic);
-    m_flash.start();
+    m_pulseKind = kind;
+    m_pulse.stop();
+    m_pulse.setDuration(attention::DurationMs);
+    m_pulse.setStartValue(0.0);
+    m_pulse.setEndValue(1.0);
+    m_pulse.setEasingCurve(QEasingCurve::Linear);
+    m_pulse.start();
 }
 
 void Card::animate(QVariantAnimation &animation, qreal from, qreal to)
@@ -67,19 +118,22 @@ void Card::paintEvent(QPaintEvent *)
     border.setAlphaF(0.14f);
 
     const float hover = m_hover.currentValue().toFloat();
-    const float flash = m_flash.currentValue().toFloat();
-    const float tint = std::min(1.0f, (m_selected ? 0.14f : 0.0f) + 0.08f * hover + 0.30f * flash);
+    const float tint = std::min(1.0f, (m_selected ? 0.14f : 0.0f) + 0.08f * hover);
     if (tint > 0.0f) {
         fill = QColor::fromRgbF(fill.redF() + (accent.redF() - fill.redF()) * tint,
                                 fill.greenF() + (accent.greenF() - fill.greenF()) * tint,
                                 fill.blueF() + (accent.blueF() - fill.blueF()) * tint);
     }
-    const bool highlighted = m_selected || hasFocus() || hover > 0.5f || flash > 0.05f;
+    const bool highlighted = m_selected || hasFocus() || hover > 0.5f;
     if (highlighted || m_style == Style::Accent)
         border = accent;
     painter.setPen(QPen(border, hasFocus() ? 2.0 : 1.0));
     painter.setBrush(fill);
     painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 10, 10);
+    if (m_pulse.state() == QAbstractAnimation::Running) {
+        attention::paint(painter, QRectF(rect()).adjusted(1, 1, -1, -1), 10,
+                         attention::color(m_pulseKind, palette()), attention::wave(m_pulse.currentValue().toReal()));
+    }
 }
 
 void Card::enterEvent(QEnterEvent *event)
@@ -189,9 +243,9 @@ void Badge::paintEvent(QPaintEvent *event)
 {
     QColor tint = palette().color(QPalette::WindowText);
     if (m_kind == Kind::Success)
-        tint = QColor(0x27, 0xae, 0x60);
+        tint = successColor();
     else if (m_kind == Kind::Warning)
-        tint = QColor(0xf6, 0x74, 0x00);
+        tint = warningColor();
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);

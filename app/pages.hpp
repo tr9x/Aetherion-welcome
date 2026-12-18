@@ -29,7 +29,12 @@ public:
     virtual void applyState(const SystemState &state);
     virtual void setBusy(bool busy);
     const QList<SearchEntry> &searchEntries() const { return m_entries; }
-    void reveal(Card *card);
+    // Scrolls to the card and makes it breathe once the page has settled.
+    void reveal(Card *card, Card::Attention kind = Card::Attention::Hint);
+    // Same for the option with this Polish title; false when the page has no such option.
+    // Starts the attention effect shortly after the page became visible.
+    void pulse(Card *card, Card::Attention kind);
+    bool revealOption(const QString &title, Card::Attention kind = Card::Attention::Hint);
     // Titles of options that have no "?" button (used by the --check-help self-test).
     QStringList optionsWithoutHelp() const;
 
@@ -60,7 +65,7 @@ public:
     void setProgress(int done, int total);
 
 signals:
-    void navigate(int page);
+    void navigate(int page, const QString &option);
     void notify(const Text &message);
 
 private:
@@ -69,7 +74,7 @@ private:
         QLabel *value = nullptr;
         QLabel *hint = nullptr;
     };
-    Tile addTile(CardGrid *grid, const QString &icon, const Text &title, int page);
+    Tile addTile(CardGrid *grid, const QString &icon, const Text &title, int page, const char *option = nullptr);
     void refresh();
 
     SystemState m_state;
