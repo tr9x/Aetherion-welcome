@@ -3,9 +3,12 @@
 #include "mainwindow.hpp"
 
 #include <QApplication>
+#include <QCommandLineParser>
+#include <QDir>
 #include <QIcon>
-#include <QLockFile>
-#include <QMessageBox>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QSettings>
 #include <QStandardPaths>
 
 int main(int argc, char *argv[])
@@ -16,18 +19,55 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationVersion(APP_VERSION);
     QGuiApplication::setDesktopFileName(qs(cfg::APP_ID));
     QApplication::setWindowIcon(QIcon(":/aetherion-welcome.svg"));
+    // The program lives on in the tray after its window closes; MainWindow quits explicitly.
+    app.setQuitOnLastWindowClosed(false);
 
-    // Autostart plus a click in the menu must not give two windows running pacman side by side.
-    QLockFile lock(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + '/' + qs(cfg::APP_ID)
-                   + ".lock");
-    lock.setStaleLockTime(0);
-    if (!lock.tryLock() && lock.error() == QLockFile::LockFailedError) {
-        QMessageBox::information(nullptr, qs(cfg::DISTRO_NAME),
-                                 tx({"Centrum Powitalne jest już otwarte.", "The Welcome Center is already open."}));
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    parser.addVersionOption();
+    QCommandLineOption trayOption("tray", "Start hidden with the update notifier (used by autostart).");
+    parser.addOption(trayOption);
+    parser.process(app);
+    const bool trayMode = parser.isSet(trayOption);
+
+    // One instance only: autostart plus a menu click must not run pacman twice.
+    QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (runtime.isEmpty())
+        runtime = QDir::tempPath();
+    const QString socketName = runtime + '/' + qs(cfg::APP_ID) + ".sock";
+
+    QLocalSocket probe;
+    probe.connectToServer(socketName);
+    if (probe.waitForConnected(500)) {
+        probe.write(trayMode ? "tray\n" : "show\n");
+        probe.waitForBytesWritten(500);
         return 0;
     }
+    if (trayMode && !QSettings().value("notifyUpdates", false).toBool())
+        return 0;
+
+    QLocalServer::removeServer(socketName); // stale socket of a crashed instance
+    QLocalServer server;
+    server.setSocketOptions(QLocalServer::UserAccessOption);
+    server.listen(socketName);
 
     MainWindow window;
-    window.show();
+    QObject::connect(&server, &QLocalServer::newConnection, &window, [&server, &window] {
+        while (QLocalSocket *client = server.nextPendingConnection()) {
+            QObject::connect(client, &QLocalSocket::readyRead, client, [client, &window] {
+                const QByteArray command = client->readLine().trimmed();
+                if (command == "show")
+                    window.bringToFront();
+                else if (command == "tray")
+                    window.ensureTray();
+                client->disconnectFromServer();
+            });
+            QObject::connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+        }
+    });
+
+    window.ensureTray();
+    if (!trayMode)
+        window.show();
     return app.exec();
 }

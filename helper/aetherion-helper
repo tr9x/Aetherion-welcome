@@ -21,6 +21,9 @@ case $action in
     snapshot)
         command -v timeshift >/dev/null || die "timeshift is not installed"
         timeshift --create --comments "Aetherion Welcome: before changes" --scripted ;;
+    snapshot-list)
+        command -v timeshift >/dev/null || die "timeshift is not installed"
+        timeshift --list --scripted ;;
     fix-keyring)
         pacman-key --init
         pacman-key --populate archlinux

@@ -3,6 +3,7 @@
 #include "config.hpp"
 #include "preview.hpp"
 #include "tools.hpp"
+#include <QSystemTrayIcon>
 
 #include <QClipboard>
 #include <QCloseEvent>
@@ -20,6 +21,7 @@
 #include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTimer>
+#include <QWindow>
 #include <QtConcurrent>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
@@ -39,6 +41,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *software = new SoftwarePage;
     addPage(software, "system-software-install");
     addPage(new TroubleshootPage, "tools-wizard");
+    m_health = new HealthPage;
+    addPage(m_health, "face-smile");
     addPage(new ToolsPage(&m_news), "applications-utilities");
     addPage(new AboutPage, "help-about");
 
@@ -124,6 +128,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     statusBar()->addPermanentWidget(version);
 
     connect(m_nav, &QListWidget::currentRowChanged, this, &MainWindow::showPage);
+    connect(m_health, &HealthPage::notificationsToggled, this, [this](bool enabled) {
+        if (!setNotifications(enabled))
+            m_health->setNotificationsChecked(!enabled);
+    });
     connect(m_search, &SearchBox::picked, this, [this](int page, Card *card) {
         m_nav->setCurrentRow(page);
         m_pages.at(page)->reveal(card);
@@ -210,7 +218,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     auto *logShortcut = new QShortcut(QKeySequence("Ctrl+L"), this);
     connect(logShortcut, &QShortcut::activated, this, [this] { m_logToggle->toggle(); });
     auto *quit = new QShortcut(QKeySequence::Quit, this);
-    connect(quit, &QShortcut::activated, this, &QWidget::close);
+    connect(quit, &QShortcut::activated, this, &MainWindow::quitProgram);
 
     setMinimumSize(900, 620);
     QSettings settings;
@@ -386,6 +394,7 @@ void MainWindow::retranslateUi()
                           {"Pierwsze kroki", "First Steps"},
                           {"Instalator programów", "Software"},
                           {"Rozwiązywanie problemów", "Troubleshooting"},
+                          {"Zdrowie systemu", "System health"},
                           {"Narzędzia", "Tools"},
                           {"O autorze / Wsparcie", "About / Support"}};
     for (int i = 0; i < m_nav->count(); ++i) {
@@ -427,6 +436,60 @@ void MainWindow::closeEvent(QCloseEvent *event)
         return;
     }
     QSettings().setValue("geometry", saveGeometry());
+    if (m_notifier && !m_quitting) {
+        hide(); // the tray icon keeps running
+        event->ignore();
+        return;
+    }
     m_probe.waitForFinished();
     event->accept();
+    QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+}
+
+void MainWindow::bringToFront()
+{
+    showNormal();
+    raise();
+    activateWindow();
+    if (QWindow *handle = windowHandle())
+        handle->requestActivate(); // Wayland may only flash the taskbar entry
+}
+
+void MainWindow::quitProgram()
+{
+    m_quitting = true;
+    close();
+    m_quitting = false; // stays hidden-but-running if a task blocked the close
+}
+
+void MainWindow::ensureTray()
+{
+    if (m_notifier || !QSettings().value("notifyUpdates", false).toBool())
+        return;
+    m_notifier = new UpdateNotifier(this);
+    connect(m_notifier, &UpdateNotifier::openRequested, this, &MainWindow::bringToFront);
+    connect(m_notifier, &UpdateNotifier::quitRequested, this, &MainWindow::quitProgram);
+    m_notifier->start();
+}
+
+bool MainWindow::setNotifications(bool enabled)
+{
+    if (enabled && !QSystemTrayIcon::isSystemTrayAvailable()) {
+        QMessageBox::warning(this, windowTitle(), tx({"Ten pulpit nie udostępnia zasobnika systemowego.",
+                                                      "This desktop does not provide a system tray."}));
+        return false;
+    }
+    if (!trayautostart::setEnabled(enabled)) {
+        QMessageBox::warning(this, windowTitle(), tx({"Nie udało się zapisać ustawienia autostartu.",
+                                                      "Could not save the autostart setting."}));
+        return false;
+    }
+    QSettings().setValue("notifyUpdates", enabled);
+    if (enabled) {
+        ensureTray();
+    } else if (m_notifier) {
+        delete m_notifier;
+        m_notifier = nullptr;
+    }
+    return true;
 }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(aetherion-welcome VERSION 1.0.5 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
+project(aetherion-welcome VERSION 1.0.6 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,6 +23,8 @@ qt_add_executable(aetherion-welcome
     app/news.hpp       app/news.cpp
     app/tools.hpp      app/tools.cpp
     app/catalog.hpp    app/catalog.cpp
+    app/health.hpp     app/health.cpp
+    app/notifier.hpp   app/notifier.cpp
     app/logfile.hpp    app/logfile.cpp
 )
 
@@ -57,6 +59,12 @@ if(BUILD_TESTING)
     target_include_directories(test_news PRIVATE app)
     target_compile_options(test_news PRIVATE -Wall -Wextra -Wpedantic)
     target_link_libraries(test_news PRIVATE Qt6::Core Qt6::Network)
+    qt_add_executable(test_notifier tests/test_notifier.cpp app/notifier.hpp app/notifier.cpp
+                      app/i18n.hpp app/i18n.cpp app/widgets.hpp app/widgets.cpp)
+    target_include_directories(test_notifier PRIVATE app)
+    target_compile_options(test_notifier PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(test_notifier PRIVATE Qt6::Widgets)
+    add_test(NAME update_notifier COMMAND test_notifier)
     add_test(NAME news_parser COMMAND test_news)
     qt_add_executable(test_catalog tests/test_catalog.cpp app/catalog.hpp app/catalog.cpp app/i18n.hpp app/i18n.cpp)
     target_include_directories(test_catalog PRIVATE app)

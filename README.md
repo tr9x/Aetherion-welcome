@@ -32,6 +32,10 @@ na kilka minut. `aetherion-helper-system` (pacman.conf, multilib, zapora, zegar 
 pakietów) pyta o hasło za każdym razem. Dlatego „Wykonaj wszystkie zalecane” może poprosić o hasło
 kilka razy.
 
+**Powiadomienia:** włączasz je w „Zdrowiu systemu”. Powstaje wtedy plik
+`~/.config/autostart/aetherion-welcome-tray.desktop`, a program uruchamia się po zalogowaniu w zasobniku
+(`aetherion-welcome --tray`). Co 6 godzin wywołuje `checkupdates`, które nie wymaga uprawnień.
+
 **Logi:** `~/.local/state/aetherion-welcome/welcome.log`.
 
 ## Test w maszynie wirtualnej przed wydaniem ISO
@@ -42,6 +46,10 @@ Zrób migawkę maszyny, potem sprawdź po kolei:
 - [ ] przy zadaniu z konfiguracją (np. zapora) okno hasła pojawia się za każdym razem
 - [ ] instalacja yay pokazuje PKGBUILD i kończy się powodzeniem
 - [ ] „Pliki .pacnew” wykrywa plik, który sam utworzysz: `sudo touch /etc/test.pacnew`
+- [ ] „Zdrowie systemu” pokazuje usługi, restart, dysk i historię; po aktualizacji jądra wskazuje restart
+- [ ] po włączeniu powiadomień ikona pojawia się w zasobniku po ponownym zalogowaniu, a zamknięcie okna chowa je
+- [ ] kliknięcie ikony lub wpisu w menu otwiera to samo okno, bez drugiego procesu
+- [ ] „Utwórz migawkę” i „Pokaż listę” działają przy skonfigurowanym Timeshift
 - [ ] program startuje sam po zalogowaniu, a po odznaczeniu przełącznika już nie
 - [ ] jasny i ciemny motyw są czytelne, przełącznik PL/EN działa
 - [ ] okno hasła pojawia się przy zadaniu administratora, a „Anuluj” przerywa je bez szkód

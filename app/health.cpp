@@ -1,0 +1,226 @@
+#include "health.hpp"
+
+#include <QFontDatabase>
+#include <QHBoxLayout>
+#include <QMessageBox>
+#include <QProcess>
+#include <QSettings>
+#include <QSignalBlocker>
+#include <QtConcurrent>
+
+HealthPage::HealthPage(QWidget *parent)
+    : Page({"Zdrowie systemu", "System health"},
+           {"Szybki przegląd stanu systemu, migawki, powiadomienia o aktualizacjach i historia zmian pakietów.",
+            "A quick look at the state of the system, snapshots, update notifications and package history."},
+           parent)
+{
+    m_refresh = new QPushButton(themeIcon("view-refresh"), {}, m_content);
+    bindText(m_refresh, {"Odśwież", "Refresh"}, {"Sprawdź system ponownie (F5 odświeża cały program)",
+                                                 "Check the system again"});
+    connect(m_refresh, &QPushButton::clicked, this, &HealthPage::refresh);
+    m_layout->addWidget(m_refresh, 0, Qt::AlignLeft);
+
+    m_services = addRow("preferences-system-services", {"Usługi systemowe", "System services"});
+    m_journal = addRow("dialog-warning", {"Błędy w dzienniku od startu", "Journal errors since boot"});
+    m_reboot = addRow("system-reboot", {"Restart systemu", "System restart"});
+    m_disk = addRow("drive-harddisk", {"Miejsce na dysku", "Disk space"});
+    m_upgrade = addRow("system-software-update", {"Ostatnia aktualizacja", "Last upgrade"});
+    m_config = addRow("document-edit", {"Pliki .pacnew", ".pacnew files"});
+    m_orphans = addRow("edit-clear-all", {"Osierocone pakiety", "Orphaned packages"});
+
+    QVBoxLayout *snapshots = addSection(
+        "document-save", {"Migawki (Timeshift)", "Snapshots (Timeshift)"},
+        {"Utwórz migawkę przed większą zmianą albo przejrzyj istniejące. Przywracanie wykonaj w oknie "
+         "Timeshift: wymaga restartu i wyboru migawki.",
+         "Create a snapshot before a big change, or list the existing ones. Restore from the Timeshift "
+         "window: it needs a restart and a choice of snapshot."});
+    auto *buttons = new QHBoxLayout;
+    const auto addButton = [&](const QString &icon, const Text &label, const std::function<void()> &action) {
+        auto *button = new QPushButton(themeIcon(icon), {}, m_content);
+        bindText(button, label, label);
+        connect(button, &QPushButton::clicked, this, action);
+        buttons->addWidget(button);
+        m_snapshotButtons.append(button);
+    };
+    addButton("list-add", {"Utwórz migawkę", "Create snapshot"}, [this] {
+        emit runRequested({Task{{"Migawka systemu", "System snapshot"}, {rootCommand("snapshot")}}});
+    });
+    addButton("view-list-details", {"Pokaż listę", "Show list"}, [this] {
+        emit runRequested({Task{{"Lista migawek", "Snapshot list"}, {rootCommand("snapshot-list")}}});
+    });
+    addButton("document-open", {"Otwórz Timeshift", "Open Timeshift"}, [this] {
+        if (!QProcess::startDetached("timeshift-launcher", {}))
+            QMessageBox::warning(this, tx({"Brak programu", "Not installed"}),
+                                 tx({"Nie znaleziono Timeshift. Zainstaluj go w „Pierwszych krokach”.",
+                                     "Timeshift was not found. Install it in First Steps."}));
+    });
+    buttons->addStretch();
+    snapshots->addLayout(buttons);
+
+    QVBoxLayout *notices = addSection(
+        "preferences-desktop-notification", {"Powiadomienia o aktualizacjach", "Update notifications"},
+        {"Ikona w zasobniku sprawdza co 6 godzin, czy są aktualizacje, i uruchamia się po zalogowaniu. "
+         "Zamknięcie okna chowa je do zasobnika. Aktualizacje nigdy nie instalują się same.",
+         "A tray icon checks every 6 hours for updates and starts at login. Closing the window hides "
+         "it to the tray. Updates are never installed automatically."});
+    m_notify = new QCheckBox(m_content);
+    bind([this] { m_notify->setText(tx({"Powiadamiaj o dostępnych aktualizacjach", "Notify about available updates"})); });
+    m_notify->setChecked(QSettings().value("notifyUpdates", false).toBool());
+    connect(m_notify, &QCheckBox::toggled, this, &HealthPage::notificationsToggled);
+    notices->addWidget(m_notify);
+
+    QVBoxLayout *history = addSection(
+        "view-history", {"Historia zmian pakietów", "Package history"},
+        {"Ostatnie instalacje, aktualizacje i usunięcia z logu pacmana (najnowsze na górze). "
+         "Program nie cofa ich sam: do przywrócenia stanu użyj migawki.",
+         "Recent installs, upgrades and removals from the pacman log (newest first). The program does not "
+         "undo them: restore a snapshot to go back."});
+    m_history = new QPlainTextEdit(m_content);
+    m_history->setReadOnly(true);
+    m_history->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    m_history->setMinimumHeight(220);
+    m_history->setLineWrapMode(QPlainTextEdit::NoWrap);
+    history->addWidget(m_history);
+
+    m_layout->addStretch();
+    connect(&m_watcher, &QFutureWatcher<HealthReport>::finished, this, [this] { show(m_watcher.result()); });
+    bind([this] {
+        if (m_known)
+            show(m_report);
+    });
+}
+
+HealthPage::Row HealthPage::addRow(const QString &icon, const Text &title)
+{
+    auto *card = new Card(m_content);
+    auto *layout = new QHBoxLayout(card);
+    layout->setContentsMargins(14, 10, 14, 10);
+    layout->setSpacing(14);
+    layout->addWidget(makeIcon(icon, 28, card), 0, Qt::AlignVCenter);
+    auto *texts = new QVBoxLayout;
+    texts->setSpacing(0);
+    auto *heading = makeLabel(card, 1.0, true);
+    bindText(heading, title);
+    auto *detail = makeLabel(card);
+    texts->addWidget(heading);
+    texts->addWidget(detail);
+    layout->addLayout(texts, 1);
+    auto *badge = new Badge(card);
+    layout->addWidget(badge, 0, Qt::AlignVCenter);
+    m_layout->addWidget(card);
+    m_entries.append({title, title, icon, card});
+    return {badge, detail};
+}
+
+QVBoxLayout *HealthPage::addSection(const QString &icon, const Text &title, const Text &description)
+{
+    auto *card = new Card(m_content);
+    auto *layout = new QHBoxLayout(card);
+    layout->setContentsMargins(16, 14, 16, 14);
+    layout->setSpacing(14);
+    layout->addWidget(makeIcon(icon, 32, card), 0, Qt::AlignTop);
+    auto *texts = new QVBoxLayout;
+    auto *heading = makeLabel(card, 1.05, true);
+    bindText(heading, title);
+    auto *text = makeLabel(card);
+    bindText(text, description);
+    texts->addWidget(heading);
+    texts->addWidget(text);
+    layout->addLayout(texts, 1);
+    m_layout->addWidget(card);
+    m_entries.append({title, description, icon, card});
+    return texts;
+}
+
+void HealthPage::showEvent(QShowEvent *event)
+{
+    Page::showEvent(event);
+    refresh();
+}
+
+void HealthPage::refresh()
+{
+    if (m_watcher.isRunning())
+        return;
+    m_refresh->setEnabled(false);
+    m_watcher.setFuture(QtConcurrent::run(probeHealth));
+}
+
+void HealthPage::setBusy(bool busy)
+{
+    for (QPushButton *button : std::as_const(m_snapshotButtons))
+        button->setEnabled(!busy);
+    if (!busy && isVisible())
+        refresh(); // a finished task may have changed the picture
+}
+
+void HealthPage::setNotificationsChecked(bool checked)
+{
+    const QSignalBlocker blocker(m_notify);
+    m_notify->setChecked(checked);
+}
+
+void HealthPage::show(const HealthReport &report)
+{
+    m_report = report;
+    m_known = true;
+    m_refresh->setEnabled(true);
+    using Kind = Badge::Kind;
+    const auto set = [](const Row &row, Kind kind, const QString &badge, const QString &detail) {
+        row.badge->setState(kind, badge);
+        row.detail->setText(detail);
+        row.detail->setVisible(!detail.isEmpty());
+    };
+    const QString ok = tx({"W porządku", "OK"});
+
+    if (report.failedUnits.isEmpty())
+        set(m_services, Kind::Success, ok, tx({"Żadna usługa nie zgłasza błędu.", "No service reports a failure."}));
+    else
+        set(m_services, Kind::Warning, tx({"Błędy: %1", "Failed: %1"}).arg(report.failedUnits.size()),
+            report.failedUnits.join(", "));
+
+    if (report.journalErrors == 0)
+        set(m_journal, Kind::Success, ok, tx({"Brak wpisów o poziomie „błąd”.", "No entries of level “error”."}));
+    else
+        set(m_journal, Kind::Warning, QString::number(report.journalErrors) + (report.journalErrors >= 500 ? "+" : ""),
+            tx({"Szczegóły: journalctl -b -p 3 albo raport w Narzędziach.",
+                "Details: journalctl -b -p 3, or the report in Tools."}));
+
+    if (report.rebootNeeded)
+        set(m_reboot, Kind::Warning, tx({"Zalecany", "Recommended"}),
+            tx({"Działa jądro %1, które zostało już zastąpione nowszym.",
+                "Kernel %1 is running but has been replaced by a newer one."}).arg(report.runningKernel));
+    else
+        set(m_reboot, Kind::Success, ok, tx({"Działa jądro %1.", "Running kernel %1."}).arg(report.runningKernel));
+
+    const QString free = QLocale().formattedDataSize(report.diskFreeBytes, 1);
+    set(m_disk, report.diskUsedPercent >= 90 ? Kind::Warning : Kind::Success, QString("%1%").arg(report.diskUsedPercent),
+        tx({"Wolne: %1.", "Free: %1."}).arg(free));
+
+    if (report.daysSinceUpgrade < 0)
+        set(m_upgrade, Kind::Neutral, "?", tx({"Brak wpisu w logu pacmana.", "No entry in the pacman log."}));
+    else
+        set(m_upgrade, report.daysSinceUpgrade >= 14 ? Kind::Warning : Kind::Success,
+            tx({"%1 dni temu", "%1 days ago"}).arg(report.daysSinceUpgrade),
+            report.daysSinceUpgrade >= 14 ? tx({"Rolling release lubi regularne aktualizacje.",
+                                                "A rolling release prefers regular upgrades."})
+                                          : QString());
+
+    if (report.pacnew.isEmpty())
+        set(m_config, Kind::Success, ok, QString());
+    else
+        set(m_config, Kind::Warning, QString::number(report.pacnew.size()),
+            tx({"Przejrzyj je w Rozwiązywaniu problemów.", "Review them in Troubleshooting."}));
+
+    if (report.orphans == 0)
+        set(m_orphans, Kind::Success, ok, QString());
+    else
+        set(m_orphans, Kind::Neutral, QString::number(report.orphans),
+            tx({"Nic ich nie wymaga. Usuniesz je w Rozwiązywaniu problemów.",
+                "Nothing depends on them. Remove them in Troubleshooting."}));
+
+    m_history->setPlainText(report.history.isEmpty()
+                                ? tx({"Brak wpisów lub brak dostępu do /var/log/pacman.log.",
+                                      "No entries, or /var/log/pacman.log is not readable."})
+                                : report.history.join('\n'));
+}

@@ -1,6 +1,6 @@
 # Maintainer: Z3r[0x30]
 pkgname=aetherion-welcome
-pkgver=1.0.5
+pkgver=1.0.6
 pkgrel=1
 pkgdesc="Welcome Center for Aetherion Linux"
 arch=('x86_64')
@@ -10,7 +10,7 @@ depends=('qt6-base' 'qt6-svg' 'breeze-icons' 'polkit' 'pacman-contrib' 'reflecto
 makedepends=('cmake' 'ninja' 'gcc')
 optdepends=('systemsettings: KDE System Settings shortcut'
             'plasma-workspace: desktop refresh, colour scheme and wallpaper'
-            'timeshift: snapshot before upgrades'
+            'timeshift: snapshots before upgrades and from the Health page'
             'pciutils: GPU model in the diagnostic report')
 source=()
 sha256sums=()

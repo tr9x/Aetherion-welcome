@@ -46,6 +46,10 @@ QString explain(const Command &command)
         return tx({"Instalacja i włączenie zapory ufw", "Install and enable the ufw firewall"});
     if (action == "enable-flathub")
         return tx({"Instalacja Flatpak i dodanie Flathub", "Install Flatpak and add Flathub"});
+    if (action == "snapshot")
+        return tx({"Migawka systemu w Timeshift", "System snapshot with Timeshift"});
+    if (action == "snapshot-list")
+        return tx({"Lista migawek Timeshift", "List of Timeshift snapshots"});
     if (action == "fix-keyring")
         return tx({"Odbudowa kluczy pakietów", "Rebuild the package keyring"});
     if (action == "remove-lock")

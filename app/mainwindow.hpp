@@ -2,7 +2,9 @@
 
 #include "pages.hpp"
 #include "logfile.hpp"
+#include "health.hpp"
 #include "news.hpp"
+#include "notifier.hpp"
 #include "search.hpp"
 
 #include <QComboBox>
@@ -19,6 +21,10 @@ class MainWindow final : public QMainWindow {
 public:
     explicit MainWindow(QWidget *parent = nullptr);
 
+    void bringToFront();
+    // Called when another instance was started with --tray.
+    void ensureTray();
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 
@@ -32,6 +38,8 @@ private:
     void toggleLog(bool visible);
     void updateStatus();
     void showPage(int index);
+    bool setNotifications(bool enabled);
+    void quitProgram();
 
     TaskRunner m_runner;
     NewsFeed m_news;
@@ -39,6 +47,9 @@ private:
     SystemState m_state;
     bool m_confirming = false;
     bool m_refreshPending = false;
+    bool m_quitting = false;
+    UpdateNotifier *m_notifier = nullptr;
+    HealthPage *m_health = nullptr;
     QFutureWatcher<SystemState> m_probe;
     QList<Page *> m_pages;
 

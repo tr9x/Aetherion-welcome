@@ -43,6 +43,26 @@ bool isLiveSession();
 // Program and arguments of the system installer; empty when none is available.
 QStringList installerCommand();
 
+struct HealthReport {
+    QStringList failedUnits;
+    int journalErrors = 0;
+    bool rebootNeeded = false;
+    QString runningKernel;
+    qint64 diskFreeBytes = 0;
+    int diskUsedPercent = 0;
+    int daysSinceUpgrade = -1; // -1: unknown
+    QStringList pacnew;
+    int orphans = 0;
+    QStringList history; // newest first
+};
+// Blocking; run in a worker thread.
+HealthReport probeHealth();
+
+namespace trayautostart {
+bool isEnabled();
+bool setEnabled(bool enabled);
+} // namespace trayautostart
+
 namespace autostart {
 bool isEnabled();
 bool setEnabled(bool enabled);

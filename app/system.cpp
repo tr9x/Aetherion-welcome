@@ -42,24 +42,28 @@ bool hasLine(const QString &content, const QString &pattern)
     return QRegularExpression(pattern, QRegularExpression::MultilineOption).match(content).hasMatch();
 }
 
-// True when pacman.log shows a full upgrade started within the last seven days.
-bool upgradedRecently()
+// Start time of the last full upgrade in pacman.log; invalid when unknown.
+QDateTime lastUpgradeTime()
 {
     QFile log("/var/log/pacman.log");
     if (!log.open(QIODevice::ReadOnly))
-        return false;
+        return {};
     constexpr qint64 tail = 2 * 1024 * 1024;
     if (log.size() > tail)
         log.seek(log.size() - tail);
     const QString content = QString::fromUtf8(log.readAll());
     const qsizetype at = content.lastIndexOf("starting full system upgrade");
     if (at < 0)
-        return false;
+        return {};
     const qsizetype open = content.lastIndexOf('[', content.lastIndexOf("[PACMAN]", at) - 1);
     if (open < 0)
-        return false;
-    const QString stamp = content.mid(open + 1, content.indexOf(']', open) - open - 1);
-    const QDateTime when = QDateTime::fromString(stamp, Qt::ISODate);
+        return {};
+    return QDateTime::fromString(content.mid(open + 1, content.indexOf(']', open) - open - 1), Qt::ISODate);
+}
+
+bool upgradedRecently()
+{
+    const QDateTime when = lastUpgradeTime();
     return when.isValid() && when.daysTo(QDateTime::currentDateTime()) < 7;
 }
 
@@ -242,6 +246,79 @@ QStringList installerCommand()
         return {"konsole", "-e", "sudo", "archinstall"};
     return {};
 }
+
+HealthReport probeHealth()
+{
+    HealthReport report;
+    report.runningKernel = QSysInfo::kernelVersion();
+    for (const QStringList &scope : {QStringList{}, QStringList{"--user"}}) {
+        const auto out = run("systemctl", scope + QStringList{"--failed", "--no-legend", "--plain", "--no-pager"});
+        for (const QString &line : out.value_or(QString()).split('\n', Qt::SkipEmptyParts))
+            report.failedUnits << line.section(' ', 0, 0);
+    }
+    if (const auto out = run("journalctl", {"-b", "-p", "3", "-n", "500", "--no-pager", "-q", "-o", "cat"}))
+        report.journalErrors = static_cast<int>(out->split('\n', Qt::SkipEmptyParts).size());
+
+    // On Arch the modules of the running kernel vanish when its package is replaced.
+    report.rebootNeeded = QFileInfo::exists("/usr/lib/modules")
+                          && !QFileInfo::exists("/usr/lib/modules/" + report.runningKernel);
+
+    const QStorageInfo root = QStorageInfo::root();
+    if (root.isValid() && root.bytesTotal() > 0) {
+        report.diskFreeBytes = root.bytesAvailable();
+        report.diskUsedPercent = static_cast<int>(100 - root.bytesAvailable() * 100 / root.bytesTotal());
+    }
+    const QDateTime upgraded = lastUpgradeTime();
+    report.daysSinceUpgrade = upgraded.isValid() ? static_cast<int>(upgraded.daysTo(QDateTime::currentDateTime())) : -1;
+
+    QDirIterator configs("/etc", {"*.pacnew", "*.pacsave"}, QDir::Files, QDirIterator::Subdirectories);
+    while (configs.hasNext() && report.pacnew.size() < 50)
+        report.pacnew << configs.next();
+    if (const auto out = run("pacman", {"-Qtdq"}))
+        report.orphans = static_cast<int>(out->split('\n', Qt::SkipEmptyParts).size());
+
+    QFile log("/var/log/pacman.log");
+    if (log.open(QIODevice::ReadOnly)) {
+        constexpr qint64 tail = 512 * 1024;
+        if (log.size() > tail)
+            log.seek(log.size() - tail);
+        const QStringList lines = QString::fromUtf8(log.readAll()).split('\n', Qt::SkipEmptyParts);
+        static const QRegularExpression change("\\[ALPM\\] (installed|removed|upgraded|downgraded|reinstalled) ");
+        for (auto it = lines.crbegin(); it != lines.crend() && report.history.size() < 60; ++it) {
+            if (change.match(*it).hasMatch())
+                report.history << QString(*it).replace("[ALPM] ", "");
+        }
+    }
+    return report;
+}
+
+namespace trayautostart {
+
+QString path()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+           + "/autostart/aetherion-welcome-tray.desktop";
+}
+
+bool isEnabled()
+{
+    return QFileInfo::exists(path());
+}
+
+bool setEnabled(bool enabled)
+{
+    if (!enabled)
+        return !QFile::exists(path()) || QFile::remove(path());
+    if (!QDir().mkpath(QFileInfo(path()).absolutePath()))
+        return false;
+    QFile file(path());
+    return file.open(QIODevice::WriteOnly | QIODevice::Truncate)
+           && file.write("[Desktop Entry]\nType=Application\nName=Aetherion update notifier\n"
+                         "Exec=aetherion-welcome --tray\nIcon=aetherion-welcome\nTerminal=false\n"
+                         "OnlyShowIn=KDE;\nX-KDE-autostart-after=panel\n") > 0;
+}
+
+} // namespace trayautostart
 
 namespace autostart {
 
