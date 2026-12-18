@@ -237,6 +237,13 @@ bool isLiveSession()
     return QFileInfo::exists("/run/archiso") || readFile("/proc/cmdline").contains("archisobasedir=");
 }
 
+QUrl distroNewsUrl()
+{
+    const QSettings config("/etc/aetherion-welcome/welcome.conf", QSettings::IniFormat);
+    const QUrl url(config.value("News/Url").toString().trimmed());
+    return url.scheme() == "https" && !url.host().isEmpty() ? url : QUrl();
+}
+
 QStringList installerCommand()
 {
     const QSettings config("/etc/aetherion-welcome/welcome.conf", QSettings::IniFormat);

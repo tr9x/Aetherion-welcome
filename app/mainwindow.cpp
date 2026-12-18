@@ -3,6 +3,7 @@
 #include "config.hpp"
 #include "preview.hpp"
 #include "tools.hpp"
+#include "wizard.hpp"
 #include <QSystemTrayIcon>
 
 #include <QClipboard>
@@ -43,7 +44,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     addPage(new TroubleshootPage, "tools-wizard");
     m_health = new HealthPage;
     addPage(m_health, "face-smile");
-    addPage(new ToolsPage(&m_news), "applications-utilities");
+    auto *tools = new ToolsPage(&m_news, &m_distroNews);
+    addPage(tools, "applications-utilities");
+    connect(tools, &ToolsPage::wizardRequested, this, &MainWindow::runWizard);
     addPage(new AboutPage, "help-about");
 
     // Sidebar: brand on top, navigation below, both on the view background.
@@ -151,6 +154,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         Language::instance().setCode(index == 1 ? Language::Code::En : Language::Code::Pl);
     });
     connect(&Language::instance(), &Language::changed, this, &MainWindow::retranslateUi);
+    connect(&Language::instance(), &Language::changed, this, [this] {
+        const QSignalBlocker blocker(m_language); // the wizard can change the language too
+        m_language->setCurrentIndex(Language::instance().code() == Language::Code::En ? 1 : 0);
+    });
 
     connect(m_autostart, &QCheckBox::toggled, this, [this](bool enabled) {
         if (autostart::setEnabled(enabled))
@@ -197,6 +204,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     });
     connect(&m_probe, &QFutureWatcher<SystemState>::finished, this, [this] {
         m_state = m_probe.result();
+        m_stateKnown = true;
         const SystemState &state = m_state;
         for (Page *page : std::as_const(m_pages))
             page->applyState(state);
@@ -204,6 +212,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             m_refreshPending = false;
             refreshState();
         }
+        maybeShowWizard();
     });
 
     for (int i = 0; i < m_pages.size(); ++i) {
@@ -229,6 +238,30 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     retranslateUi();
     refreshState();
     m_news.refresh();
+    m_distroNews.refresh();
+    m_wizardPending = !isLiveSession() && !QSettings().value("wizardDone", false).toBool();
+}
+
+void MainWindow::maybeShowWizard()
+{
+    // Only when the window is really on screen: a tray-only start must not open a dialog.
+    if (!m_wizardPending || !m_stateKnown || !isVisible() || m_runner.isBusy())
+        return;
+    m_wizardPending = false;
+    QTimer::singleShot(0, this, &MainWindow::runWizard);
+}
+
+void MainWindow::runWizard()
+{
+    if (!m_stateKnown || m_runner.isBusy())
+        return;
+    QSettings().setValue("wizardDone", true); // a skipped wizard is not shown again by itself
+    FirstRunWizard wizard(m_state, this);
+    if (wizard.exec() != QDialog::Accepted)
+        return;
+    const QList<Task> tasks = wizard.tasks();
+    if (!tasks.isEmpty())
+        run(tasks);
 }
 
 QWidget *MainWindow::buildLogPanel()
@@ -453,6 +486,7 @@ void MainWindow::bringToFront()
     activateWindow();
     if (QWindow *handle = windowHandle())
         handle->requestActivate(); // Wayland may only flash the taskbar entry
+    maybeShowWizard();
 }
 
 void MainWindow::quitProgram()

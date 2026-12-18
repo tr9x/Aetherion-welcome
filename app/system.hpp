@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QUrl>
+
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -41,6 +43,8 @@ QString buildReport();
 
 // True when started from the installation medium (archiso).
 bool isLiveSession();
+// [News] Url= from /etc/aetherion-welcome/welcome.conf; empty unless it is an https URL.
+QUrl distroNewsUrl();
 // Program and arguments of the system installer; empty when none is available.
 QStringList installerCommand();
 

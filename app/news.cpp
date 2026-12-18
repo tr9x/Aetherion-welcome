@@ -1,5 +1,8 @@
 #include "news.hpp"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkReply>
 #include <QXmlStreamReader>
 
@@ -32,24 +35,51 @@ QList<NewsItem> parseNews(const QByteArray &xml, int limit)
     return items;
 }
 
-NewsFeed::NewsFeed(QObject *parent) : QObject(parent) {}
+QList<NewsItem> parseDistroNews(const QByteArray &json, int limit)
+{
+    QList<NewsItem> items;
+    const QJsonDocument document = QJsonDocument::fromJson(json);
+    const QJsonArray entries = document.isArray() ? document.array() : document.object().value("items").toArray();
+    for (const QJsonValue &value : entries) {
+        if (items.size() >= limit)
+            break;
+        const QJsonObject object = value.toObject();
+        NewsItem item;
+        item.title = object.value("title").toString().trimmed().left(200);
+        item.link = QUrl(object.value("link").toString().trimmed());
+        item.date = QDateTime::fromString(object.value("date").toString(), Qt::ISODate);
+        if (item.link.scheme() == "https" && !item.link.host().isEmpty() && !item.title.isEmpty())
+            items.append(item);
+    }
+    return items;
+}
+
+NewsFeed::NewsFeed(QObject *parent) : QObject(parent), m_url("https://archlinux.org/feeds/news/") {}
+
+NewsFeed::NewsFeed(const QUrl &url, Format format, QObject *parent)
+    : QObject(parent), m_url(url.scheme() == "https" ? url : QUrl()), m_format(format)
+{
+}
 
 void NewsFeed::refresh()
 {
-    if (m_running)
+    if (m_running || !m_url.isValid())
         return;
     m_running = true;
     m_status = Status::Loading;
     emit changed();
 
-    QNetworkRequest request(QUrl("https://archlinux.org/feeds/news/"));
+    QNetworkRequest request(m_url);
     request.setTransferTimeout(10000);
     QNetworkReply *reply = m_network.get(request);
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
         m_running = false;
         if (reply->error() == QNetworkReply::NoError)
-            m_items = parseNews(reply->read(2 * 1024 * 1024));
+            {
+            const QByteArray body = reply->read(2 * 1024 * 1024);
+            m_items = m_format == Format::ArchRss ? parseNews(body) : parseDistroNews(body);
+        }
         m_status = reply->error() == QNetworkReply::NoError && !m_items.isEmpty() ? Status::Ready : Status::Failed;
         emit changed();
     });

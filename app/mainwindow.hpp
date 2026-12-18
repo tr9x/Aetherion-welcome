@@ -6,6 +6,7 @@
 #include "news.hpp"
 #include "notifier.hpp"
 #include "search.hpp"
+#include "system.hpp"
 
 #include <QComboBox>
 #include <QFutureWatcher>
@@ -40,9 +41,14 @@ private:
     void showPage(int index);
     bool setNotifications(bool enabled);
     void quitProgram();
+    void runWizard();
+    void maybeShowWizard();
 
     TaskRunner m_runner;
     NewsFeed m_news;
+    NewsFeed m_distroNews{distroNewsUrl(), NewsFeed::Format::DistroJson};
+    bool m_stateKnown = false;
+    bool m_wizardPending = false;
     LogFile m_logFile;
     SystemState m_state;
     bool m_confirming = false;

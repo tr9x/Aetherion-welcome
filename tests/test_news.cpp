@@ -29,6 +29,19 @@ QByteArray feed(const QByteArray &items)
 
 int main()
 {
+    {
+        const auto good = parseDistroNews(R"json([{"title":"Hello","link":"https://example.org/a","date":"2026-12-01"},
+            {"title":"Plain http","link":"http://example.org/b"},
+            {"title":"Script","link":"javascript:alert(1)"},
+            {"title":"","link":"https://example.org/c"}])json");
+        check(good.size() == 1 && good.first().title == "Hello", "distro news keeps only https entries with a title");
+        check(good.first().date.isValid(), "distro news date is parsed");
+        check(parseDistroNews(R"json({"items":[{"title":"X","link":"https://example.org/x"}]})json").size() == 1,
+              "distro news accepts an items object");
+        check(parseDistroNews("not json").isEmpty(), "broken distro news is ignored");
+        check(parseDistroNews(R"json([{"title":"1","link":"https://e.org/1"},{"title":"2","link":"https://e.org/2"}])json", 1).size() == 1,
+              "distro news honours the limit");
+    }
     const auto good = parseNews(feed(item("A &amp; B", "https://archlinux.org/news/a/")));
     check(good.size() == 1, "valid item is read");
     check(good.first().title == "A & B", "entities are decoded");

@@ -9,14 +9,21 @@
 class ToolsPage final : public Page {
     Q_OBJECT
 public:
-    explicit ToolsPage(NewsFeed *news, QWidget *parent = nullptr);
+    ToolsPage(NewsFeed *news, NewsFeed *distroNews, QWidget *parent = nullptr);
     void setBusy(bool busy) override;
 
 private:
     QVBoxLayout *addSection(const QString &icon, const Text &title, const Text &description);
     void showNews();
+    void fillNews(QVBoxLayout *list, NewsFeed *feed);
 
+signals:
+    void wizardRequested();
+
+private:
     NewsFeed *m_news;
+    NewsFeed *m_distroNews;
+    QVBoxLayout *m_distroList = nullptr;
     QVBoxLayout *m_newsList = nullptr;
     QList<QPushButton *> m_lookButtons;
     QPlainTextEdit *m_report = nullptr;

@@ -771,7 +771,8 @@ TroubleshootPage::TroubleshootPage(QWidget *parent)
                 QMessageBox::warning(this, tx({"Brak terminala", "No terminal"}),
                                      tx({"Nie znaleziono programu konsole. Uruchom w terminalu: sudo pacdiff",
                                          "konsole was not found. Run in a terminal: sudo pacdiff"}));
-        });
+        },
+        {"Przejrzyj", "Review"});
     m_pacnewBadge = new Badge(m_content);
     config->addWidget(m_pacnewBadge, 0, Qt::AlignLeft);
 
@@ -820,14 +821,14 @@ TroubleshootPage::TroubleshootPage(QWidget *parent)
 }
 
 QVBoxLayout *TroubleshootPage::addFix(const QString &icon, const Text &title, const Text &when,
-                                      const std::function<void()> &action)
+                                      const std::function<void()> &action, const Text &label)
 {
     const Row row = makeRow(icon, m_content);
     bindText(row.title, title);
     bindText(row.description, when);
     auto *button = new QPushButton(row.card);
     button->setIcon(themeIcon("tools-wizard", "system-run"));
-    bindText(button, {"Napraw teraz", "Fix now"}, title);
+    bindText(button, label, title);
     connect(button, &QPushButton::clicked, this, action);
     row.layout->addWidget(button, 0, Qt::AlignVCenter);
     m_buttons.append(button);

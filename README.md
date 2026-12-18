@@ -36,6 +36,39 @@ kilka razy.
 a wpis z polem `"flatpak": "id.aplikacji"` zamiast `"packages"` instaluje program z Flathub (wymaga
 kroku „Flatpak i Flathub”). Nieznane nazwy w zestawie są pomijane.
 
+**Kreator pierwszego uruchomienia:** przy pierwszym starcie (nie w trybie Live) pyta o język, jasny lub ciemny
+motyw, przeglądarkę i zestawy programów. Nic się nie zmienia bez „Zakończ”, a pominięty kreator sam już nie
+wraca. Uruchomisz go ponownie w „Narzędziach”.
+
+**Wiadomości o dystrybucji:** w `/etc/aetherion-welcome/welcome.conf` wpisz adres HTTPS pliku JSON, a pojawi się
+sekcja w „Narzędziach”:
+
+    [News]
+    Url=https://twoja-domena.example/aetherion/news.json
+
+Plik to lista: `[{"title": "Wersja 2026.12", "link": "https://...", "date": "2026-12-01"}]`. Linki inne niż HTTPS
+są pomijane.
+
+## Własne repozytorium pakietów
+
+Dzięki niemu `sudo pacman -Syu` aktualizuje też Centrum Powitalne. Potrzebny jest dowolny serwer HTTPS
+(np. GitHub Pages, własny VPS).
+
+1. Zbuduj pakiet (`makepkg -si` lub `makepkg`), a potem:
+   `tools/make-repo.sh repo aetherion-welcome-*.pkg.tar.zst`
+   (z `AETHERION_GPG_KEY=<id klucza>` pakiety i baza zostaną podpisane).
+2. Wgraj katalog `repo/` na serwer, np. pod `https://twoja-domena.example/aetherion/x86_64`.
+3. Na systemie dopisz do `/etc/pacman.conf` (na ISO: w `airootfs`):
+
+       [aetherion]
+       SigLevel = Required DatabaseOptional
+       Server = https://twoja-domena.example/aetherion/$arch
+
+4. Zaufaj kluczowi: `sudo pacman-key --recv-keys <id> && sudo pacman-key --lsign-key <id>`.
+   Bez podpisów (tylko do testów) użyj `SigLevel = Optional TrustAll`.
+
+Każde nowe wydanie: podnieś `pkgver`, zbuduj, uruchom skrypt ponownie. Stare wersje są usuwane z bazy.
+
 **Powiadomienia:** włączasz je w „Zdrowiu systemu”. Powstaje wtedy plik
 `~/.config/autostart/aetherion-welcome-tray.desktop`, a program uruchamia się po zalogowaniu w zasobniku
 (`aetherion-welcome --tray`). Co 6 godzin wywołuje `checkupdates`, które nie wymaga uprawnień.
@@ -58,6 +91,9 @@ Zrób migawkę maszyny, potem sprawdź po kolei:
 - [ ] zainstalowany program ma kosz; odinstalowanie pyta o hasło i znika z listy zainstalowanych
 - [ ] program z Flathub instaluje się po włączeniu Flatpak; Polkit Flatpaka może poprosić o hasło
 - [ ] kreatory drukarki, Bluetooth i zasilania (na laptopie) kończą się powodzeniem
+- [ ] kreator pojawia się raz przy pierwszym starcie; przełączenie języka w kroku 1 zmienia cały program
+- [ ] kreator: motyw, przeglądarka i zestaw instalują się dopiero po „Zakończ”, zainstalowane programy są pomijane
+- [ ] `tools/make-repo.sh` tworzy repozytorium, a `pacman -Sy aetherion-welcome` je widzi
 - [ ] program startuje sam po zalogowaniu, a po odznaczeniu przełącznika już nie
 - [ ] jasny i ciemny motyw są czytelne, przełącznik PL/EN działa
 - [ ] okno hasła pojawia się przy zadaniu administratora, a „Anuluj” przerywa je bez szkód

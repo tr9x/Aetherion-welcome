@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(aetherion-welcome VERSION 1.0.7 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
+project(aetherion-welcome VERSION 1.0.8 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,7 @@ qt_add_executable(aetherion-welcome
     app/health.hpp     app/health.cpp
     app/notifier.hpp   app/notifier.cpp
     app/logfile.hpp    app/logfile.cpp
+    app/wizard.hpp     app/wizard.cpp
 )
 
 target_compile_options(aetherion-welcome PRIVATE -Wall -Wextra -Wpedantic)
@@ -40,6 +41,7 @@ qt_add_resources(aetherion-welcome "assets"
     FILES data/aetherion-welcome.svg data/apps.json)
 
 install(TARGETS aetherion-welcome RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(PROGRAMS tools/make-repo.sh DESTINATION ${CMAKE_INSTALL_DATADIR}/aetherion-welcome)
 install(FILES data/apps.json DESTINATION ${CMAKE_INSTALL_DATADIR}/aetherion-welcome)
 install(PROGRAMS helper/aetherion-helper helper/aetherion-helper-system helper/aetherion-build-yay
         DESTINATION lib/aetherion-welcome)

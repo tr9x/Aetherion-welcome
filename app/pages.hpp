@@ -160,7 +160,7 @@ public:
 
 private:
     QVBoxLayout *addFix(const QString &icon, const Text &title, const Text &when,
-                        const std::function<void()> &action);
+                        const std::function<void()> &action, const Text &button = {"Napraw teraz", "Fix now"});
 
     QList<QPushButton *> m_buttons;
     QStringList m_orphans;
