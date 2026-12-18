@@ -1,0 +1,248 @@
+#include "widgets.hpp"
+
+#include <QClipboard>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QGuiApplication>
+#include <QPainter>
+#include <QTimer>
+
+#include <algorithm>
+
+Card::Card(QWidget *parent, Style style) : QFrame(parent), m_style(style)
+{
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    for (QVariantAnimation *animation : {&m_hover, &m_flash}) {
+        animation->setStartValue(0.0);
+        animation->setEndValue(0.0);
+        connect(animation, &QVariantAnimation::valueChanged, this, qOverload<>(&QWidget::update));
+    }
+}
+
+void Card::setClickable(bool clickable)
+{
+    m_clickable = clickable;
+    setCursor(clickable ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    setFocusPolicy(clickable ? Qt::StrongFocus : Qt::NoFocus);
+    if (!clickable)
+        animate(m_hover, 0.0, 0.0);
+}
+
+void Card::setSelected(bool selected)
+{
+    m_selected = selected;
+    update();
+}
+
+void Card::flash()
+{
+    m_flash.setDuration(1400);
+    m_flash.setStartValue(1.0);
+    m_flash.setEndValue(0.0);
+    m_flash.setEasingCurve(QEasingCurve::InCubic);
+    m_flash.start();
+}
+
+void Card::animate(QVariantAnimation &animation, qreal from, qreal to)
+{
+    animation.stop();
+    animation.setDuration(140);
+    animation.setStartValue(from);
+    animation.setEndValue(to);
+    animation.start();
+}
+
+void Card::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QColor accent = palette().color(QPalette::Highlight);
+    QColor fill = m_style == Style::Accent ? accent : palette().color(QPalette::Base);
+    QColor border = palette().color(QPalette::WindowText);
+    border.setAlphaF(0.14f);
+
+    const float hover = m_hover.currentValue().toFloat();
+    const float flash = m_flash.currentValue().toFloat();
+    const float tint = std::min(1.0f, (m_selected ? 0.14f : 0.0f) + 0.08f * hover + 0.30f * flash);
+    if (tint > 0.0f) {
+        fill = QColor::fromRgbF(fill.redF() + (accent.redF() - fill.redF()) * tint,
+                                fill.greenF() + (accent.greenF() - fill.greenF()) * tint,
+                                fill.blueF() + (accent.blueF() - fill.blueF()) * tint);
+    }
+    const bool highlighted = m_selected || hasFocus() || hover > 0.5f || flash > 0.05f;
+    if (highlighted || m_style == Style::Accent)
+        border = accent;
+    painter.setPen(QPen(border, hasFocus() ? 2.0 : 1.0));
+    painter.setBrush(fill);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 10, 10);
+}
+
+void Card::enterEvent(QEnterEvent *event)
+{
+    if (m_clickable)
+        animate(m_hover, m_hover.currentValue().toDouble(), 1.0);
+    QFrame::enterEvent(event);
+}
+
+void Card::leaveEvent(QEvent *event)
+{
+    if (m_clickable)
+        animate(m_hover, m_hover.currentValue().toDouble(), 0.0);
+    QFrame::leaveEvent(event);
+}
+
+void Card::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (m_clickable && event->button() == Qt::LeftButton && rect().contains(event->position().toPoint()))
+        emit clicked();
+    QFrame::mouseReleaseEvent(event);
+}
+
+void Card::keyPressEvent(QKeyEvent *event)
+{
+    const int key = event->key();
+    if (m_clickable && (key == Qt::Key_Space || key == Qt::Key_Return || key == Qt::Key_Enter)
+        && event->modifiers() == Qt::NoModifier) {
+        emit clicked();
+        return;
+    }
+    QFrame::keyPressEvent(event);
+}
+
+void Card::focusInEvent(QFocusEvent *event)
+{
+    update();
+    QFrame::focusInEvent(event);
+}
+
+void Card::focusOutEvent(QFocusEvent *event)
+{
+    update();
+    QFrame::focusOutEvent(event);
+}
+
+CardGrid::CardGrid(int minimumColumnWidth, int maximumColumns, QWidget *parent)
+    : QWidget(parent), m_minimumColumnWidth(minimumColumnWidth), m_maximumColumns(maximumColumns)
+{
+    m_grid = new QGridLayout(this);
+    m_grid->setContentsMargins(0, 0, 0, 0);
+    m_grid->setSpacing(10);
+    // An explicit minimum lets the window shrink below the current column count.
+    setMinimumWidth(minimumColumnWidth);
+}
+
+void CardGrid::add(QWidget *card)
+{
+    card->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_cards.append(card);
+    reflow();
+}
+
+int CardGrid::columnsFor(int width) const
+{
+    return std::clamp(width / m_minimumColumnWidth, 1, m_maximumColumns);
+}
+
+void CardGrid::reflow()
+{
+    m_columns = columnsFor(width());
+    for (QWidget *card : std::as_const(m_cards))
+        m_grid->removeWidget(card);
+    int index = 0;
+    for (QWidget *card : std::as_const(m_cards)) {
+        if (card->isHidden())
+            continue;
+        m_grid->addWidget(card, index / m_columns, index % m_columns);
+        ++index;
+    }
+    for (int column = 0; column < m_maximumColumns; ++column)
+        m_grid->setColumnStretch(column, column < m_columns ? 1 : 0);
+}
+
+void CardGrid::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    if (columnsFor(width()) != m_columns)
+        reflow();
+}
+
+Badge::Badge(QWidget *parent) : QLabel(parent)
+{
+    setAlignment(Qt::AlignCenter);
+    setContentsMargins(10, 3, 10, 3);
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+}
+
+void Badge::setState(Kind kind, const QString &text)
+{
+    m_kind = kind;
+    setText(text);
+    update();
+}
+
+void Badge::paintEvent(QPaintEvent *event)
+{
+    QColor tint = palette().color(QPalette::WindowText);
+    if (m_kind == Kind::Success)
+        tint = QColor(0x27, 0xae, 0x60);
+    else if (m_kind == Kind::Warning)
+        tint = QColor(0xf6, 0x74, 0x00);
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QColor fill = tint;
+        fill.setAlphaF(0.16f);
+        painter.setPen(QPen(tint, 1.0));
+        painter.setBrush(fill);
+        painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 9, 9);
+    }
+    QLabel::paintEvent(event);
+}
+
+CopyButton::CopyButton(const QString &value, QWidget *parent) : QPushButton(parent), m_value(value)
+{
+    setIcon(themeIcon("edit-copy"));
+    connect(this, &QPushButton::clicked, this, &CopyButton::copy);
+    retranslateUi();
+}
+
+void CopyButton::retranslateUi()
+{
+    setText(m_copied ? tx({"Skopiowano!", "Copied!"}) : tx({"Kopiuj", "Copy"}));
+    setToolTip(tx({"Skopiuj do schowka", "Copy to clipboard"}) + ": " + m_value);
+}
+
+void CopyButton::copy()
+{
+    QGuiApplication::clipboard()->setText(m_value);
+    m_copied = true;
+    retranslateUi();
+    QTimer::singleShot(2000, this, [this] {
+        m_copied = false;
+        retranslateUi();
+    });
+}
+
+QLabel *makeLabel(QWidget *parent, qreal scale, bool bold)
+{
+    auto *label = new QLabel(parent);
+    label->setWordWrap(true);
+    QFont font = label->font();
+    font.setPointSizeF(font.pointSizeF() * scale);
+    font.setBold(bold);
+    label->setFont(font);
+    return label;
+}
+
+QIcon themeIcon(const QString &name, const QString &fallback)
+{
+    return QIcon::fromTheme(name, QIcon::fromTheme(fallback));
+}
+
+QLabel *makeIcon(const QString &themeName, int size, QWidget *parent, const QString &fallback)
+{
+    auto *label = new QLabel(parent);
+    label->setPixmap(themeIcon(themeName, fallback).pixmap(size, size));
+    label->setFixedSize(size, size);
+    return label;
+}

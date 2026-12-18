@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Aetherion Welcome Center
+Name[pl]=Centrum Powitalne Aetherion
+Comment=Set up and repair Aetherion Linux
+Comment[pl]=Konfiguracja i naprawa Aetherion Linux
+Exec=aetherion-welcome
+Icon=aetherion-welcome
+Terminal=false
+Categories=System;Settings;
+Keywords=welcome;setup;powitanie;
+StartupWMClass=aetherion-welcome

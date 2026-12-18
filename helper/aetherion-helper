@@ -1,0 +1,136 @@
+#!/usr/bin/bash
+# Privileged helper of Aetherion Welcome Center. Runs as root through pkexec.
+# Only the fixed actions below are accepted; package names are validated.
+set -euo pipefail
+export PATH=/usr/bin LC_ALL=C.UTF-8
+
+PACMAN_CONF=/etc/pacman.conf
+MIRRORLIST=/etc/pacman.d/mirrorlist
+LOCK=/var/lib/pacman/db.lck
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+valid_packages() {
+    (($#)) || die "no packages given"
+    local name
+    for name in "$@"; do
+        [[ $name =~ ^[a-z0-9@_+][a-z0-9@._+-]*$ ]] || die "invalid package name: $name"
+    done
+}
+
+backup() { [[ -e $1.aetherion-bak ]] || cp -a -- "$1" "$1.aetherion-bak"; }
+
+tune_conf() {
+    backup "$PACMAN_CONF"
+    if grep -qE '^\s*#?\s*ParallelDownloads\s*=' "$PACMAN_CONF"; then
+        sed -i -E 's/^\s*#?\s*ParallelDownloads\s*=.*/ParallelDownloads = 5/' "$PACMAN_CONF"
+    else
+        sed -i '/^\[options\]/a ParallelDownloads = 5' "$PACMAN_CONF"
+    fi
+    if grep -qE '^\s*#\s*Color\s*$' "$PACMAN_CONF"; then
+        sed -i -E 's/^\s*#\s*Color\s*$/Color/' "$PACMAN_CONF"
+    elif ! grep -qE '^\s*Color\s*$' "$PACMAN_CONF"; then
+        sed -i '/^\[options\]/a Color' "$PACMAN_CONF"
+    fi
+}
+
+mirrors() {
+    command -v reflector >/dev/null || die "reflector is not installed"
+    tmp=$(mktemp) # global on purpose: the EXIT trap runs after this function returns
+    trap 'rm -f "$tmp"' EXIT
+    echo ":: Looking for the fastest HTTPS mirrors (this can take a minute)..."
+    reflector --protocol https --age 12 --latest 20 --sort rate --save "$tmp"
+    grep -q '^Server' "$tmp" || die "reflector returned no servers; the old list was kept"
+    backup "$MIRRORLIST"
+    install -m 644 "$tmp" "$MIRRORLIST"
+}
+
+enable_multilib() {
+    backup "$PACMAN_CONF"
+    if ! grep -qE '^\[multilib\]' "$PACMAN_CONF"; then
+        if grep -qE '^#\s*\[multilib\]\s*$' "$PACMAN_CONF"; then
+            sed -i -E '/^#\s*\[multilib\]\s*$/,/^#\s*Include/ s/^#\s*//' "$PACMAN_CONF"
+        else
+            printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >>"$PACMAN_CONF"
+        fi
+    fi
+    # -Syu, not -Sy: refreshing without upgrading leaves a partially upgraded system.
+    pacman -Syu --noconfirm
+}
+
+remove_lock() {
+    [[ -e $LOCK ]] || { echo "No lock file, nothing to do."; return 0; }
+    if pgrep -x 'pacman|yay|paru|pamac' >/dev/null; then
+        die "a package manager is running; the lock was not removed"
+    fi
+    local fd
+    for fd in /proc/[0-9]*/fd/*; do
+        [[ $(readlink "$fd" 2>/dev/null) != "$LOCK" ]] || die "the lock is in use; not removed"
+    done
+    rm -f -- "$LOCK"
+    echo "Lock removed."
+}
+
+setup_ufw() {
+    if systemctl is-active --quiet firewalld; then
+        die "firewalld is already active; two firewalls would conflict"
+    fi
+    pacman -Syu --needed --noconfirm ufw
+    if pacman -Qq kdeconnect >/dev/null 2>&1; then
+        ufw allow 1714:1764/udp
+        ufw allow 1714:1764/tcp
+    fi
+    systemctl enable --now ufw
+    ufw --force enable
+}
+
+enable_network() {
+    local failed=0 unit
+    for unit in NetworkManager.service bluetooth.service; do
+        if systemctl enable --now "$unit"; then
+            echo "OK: $unit"
+        else
+            echo "FAILED: $unit (is the package installed?)"
+            failed=1
+        fi
+    done
+    return "$failed"
+}
+
+action=${1:-}
+(($#)) && shift
+
+case $action in
+    full-upgrade)
+        pacman -Sy --needed --noconfirm archlinux-keyring
+        pacman -Su --noconfirm ;;
+    tune-pacman)     tune_conf; mirrors ;;
+    enable-multilib) enable_multilib ;;
+    install)         valid_packages "$@"; pacman -Syu --needed --noconfirm -- "$@" ;;
+    install-local)
+        [[ $# -eq 1 && -f $1 && $(basename -- "$1") =~ ^yay-[0-9].*\.pkg\.tar\.[a-z]+$ ]] \
+            || die "expected one yay package file"
+        pacman -U --noconfirm -- "$1" ;;
+    setup-ufw)       setup_ufw ;;
+    fix-keyring)
+        pacman-key --init
+        pacman-key --populate archlinux
+        pacman -Sy --noconfirm archlinux-keyring
+        pacman-key --populate archlinux ;;
+    remove-lock)     remove_lock ;;
+    refresh-mirrors) mirrors; pacman -Syyu --noconfirm ;;
+    enable-network)  enable_network ;;
+    enable-flathub)
+        pacman -Syu --needed --noconfirm flatpak
+        flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo ;;
+    snapshot)
+        command -v timeshift >/dev/null || die "timeshift is not installed"
+        timeshift --create --comments "Aetherion Welcome: before changes" --scripted ;;
+    rtc-local)       timedatectl set-local-rtc 1 --adjust-system-clock ;;
+    rtc-utc)         timedatectl set-local-rtc 0 ;;
+    clean-cache)
+        command -v paccache >/dev/null || die "paccache is missing (package pacman-contrib)"
+        paccache -rk1 ;;
+    remove-orphans)  valid_packages "$@"; pacman -Rns --noconfirm -- "$@" ;;
+    *)               die "unknown action: $action" ;;
+esac

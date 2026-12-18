@@ -1,0 +1,364 @@
+{
+  "categories": [
+    {
+      "title": {
+        "pl": "Przeglądarki internetowe",
+        "en": "Web browsers"
+      },
+      "icon": "internet-web-browser",
+      "apps": [
+        {
+          "name": "Firefox",
+          "icon": "firefox",
+          "description": {
+            "pl": "Popularna przeglądarka dbająca o prywatność.",
+            "en": "Popular, privacy-minded browser."
+          },
+          "packages": [
+            "firefox",
+            "firefox-i18n-pl"
+          ]
+        },
+        {
+          "name": "Chromium",
+          "icon": "chromium",
+          "description": {
+            "pl": "Otwarta baza przeglądarki Chrome.",
+            "en": "The open-source base of Chrome."
+          },
+          "packages": [
+            "chromium"
+          ]
+        },
+        {
+          "name": "Vivaldi",
+          "icon": "vivaldi",
+          "description": {
+            "pl": "Bardzo konfigurowalna przeglądarka.",
+            "en": "Highly customisable browser."
+          },
+          "packages": [
+            "vivaldi"
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "pl": "Multimedia i Grafika",
+        "en": "Multimedia and graphics"
+      },
+      "icon": "applications-multimedia",
+      "apps": [
+        {
+          "name": "VLC",
+          "icon": "vlc",
+          "description": {
+            "pl": "Odtwarza praktycznie każdy plik wideo i audio.",
+            "en": "Plays almost any video or audio file."
+          },
+          "packages": [
+            "vlc",
+            "vlc-plugins-all"
+          ]
+        },
+        {
+          "name": "mpv",
+          "icon": "mpv",
+          "description": {
+            "pl": "Lekki odtwarzacz wideo.",
+            "en": "Lightweight video player."
+          },
+          "packages": [
+            "mpv"
+          ]
+        },
+        {
+          "name": "GIMP",
+          "icon": "gimp",
+          "description": {
+            "pl": "Edycja zdjęć i grafiki rastrowej.",
+            "en": "Photo and raster graphics editor."
+          },
+          "packages": [
+            "gimp"
+          ]
+        },
+        {
+          "name": "Krita",
+          "icon": "krita",
+          "description": {
+            "pl": "Malowanie i rysowanie cyfrowe.",
+            "en": "Digital painting."
+          },
+          "packages": [
+            "krita"
+          ]
+        },
+        {
+          "name": "Inkscape",
+          "icon": "inkscape",
+          "description": {
+            "pl": "Grafika wektorowa (SVG).",
+            "en": "Vector graphics (SVG)."
+          },
+          "packages": [
+            "inkscape"
+          ]
+        },
+        {
+          "name": "Kdenlive",
+          "icon": "kdenlive",
+          "description": {
+            "pl": "Montaż filmów.",
+            "en": "Video editor."
+          },
+          "packages": [
+            "kdenlive"
+          ]
+        },
+        {
+          "name": "OBS Studio",
+          "icon": "com.obsproject.Studio",
+          "description": {
+            "pl": "Nagrywanie ekranu i streaming.",
+            "en": "Screen recording and streaming."
+          },
+          "packages": [
+            "obs-studio"
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "pl": "Biuro i Dokumenty",
+        "en": "Office and documents"
+      },
+      "icon": "applications-office",
+      "apps": [
+        {
+          "name": "LibreOffice",
+          "icon": "libreoffice-startcenter",
+          "description": {
+            "pl": "Pakiet biurowy z polskim tłumaczeniem.",
+            "en": "Office suite with Polish translation."
+          },
+          "packages": [
+            "libreoffice-fresh",
+            "libreoffice-fresh-pl"
+          ]
+        },
+        {
+          "name": "Okular",
+          "icon": "okular",
+          "description": {
+            "pl": "Przeglądarka PDF i e-booków.",
+            "en": "PDF and e-book viewer."
+          },
+          "packages": [
+            "okular"
+          ]
+        },
+        {
+          "name": "Thunderbird",
+          "icon": "thunderbird",
+          "description": {
+            "pl": "Poczta i kalendarz.",
+            "en": "E-mail and calendar."
+          },
+          "packages": [
+            "thunderbird",
+            "thunderbird-i18n-pl"
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "pl": "Komunikacja",
+        "en": "Communication"
+      },
+      "icon": "applications-internet",
+      "apps": [
+        {
+          "name": "Discord",
+          "icon": "discord",
+          "description": {
+            "pl": "Czat głosowy i tekstowy.",
+            "en": "Voice and text chat."
+          },
+          "packages": [
+            "discord"
+          ]
+        },
+        {
+          "name": "Telegram",
+          "icon": "telegram",
+          "description": {
+            "pl": "Szybki komunikator.",
+            "en": "Fast messenger."
+          },
+          "packages": [
+            "telegram-desktop"
+          ]
+        },
+        {
+          "name": "Signal",
+          "icon": "signal-desktop",
+          "description": {
+            "pl": "Komunikator szyfrowany end-to-end.",
+            "en": "End-to-end encrypted messenger."
+          },
+          "packages": [
+            "signal-desktop"
+          ]
+        },
+        {
+          "name": "Element",
+          "icon": "element",
+          "description": {
+            "pl": "Klient sieci Matrix.",
+            "en": "Matrix network client."
+          },
+          "packages": [
+            "element-desktop"
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "pl": "Narzędzia systemowe i Terminal",
+        "en": "System tools and terminal"
+      },
+      "icon": "applications-system",
+      "apps": [
+        {
+          "name": "Konsole",
+          "icon": "utilities-terminal",
+          "description": {
+            "pl": "Terminal KDE.",
+            "en": "KDE terminal."
+          },
+          "packages": [
+            "konsole"
+          ]
+        },
+        {
+          "name": "btop",
+          "icon": "btop",
+          "description": {
+            "pl": "Monitor zasobów w terminalu.",
+            "en": "Resource monitor in the terminal."
+          },
+          "packages": [
+            "btop"
+          ]
+        },
+        {
+          "name": "fastfetch",
+          "icon": "utilities-terminal",
+          "description": {
+            "pl": "Informacje o systemie w terminalu.",
+            "en": "System information in the terminal."
+          },
+          "packages": [
+            "fastfetch"
+          ]
+        },
+        {
+          "name": "Ark",
+          "icon": "ark",
+          "description": {
+            "pl": "Archiwa ZIP, 7z, tar i inne.",
+            "en": "ZIP, 7z, tar and other archives."
+          },
+          "packages": [
+            "ark",
+            "7zip",
+            "unrar"
+          ]
+        },
+        {
+          "name": "Filelight",
+          "icon": "filelight",
+          "description": {
+            "pl": "Pokazuje, co zajmuje miejsce na dysku.",
+            "en": "Shows what is using disk space."
+          },
+          "packages": [
+            "filelight"
+          ]
+        },
+        {
+          "name": "KDE Partition Manager",
+          "icon": "partitionmanager",
+          "description": {
+            "pl": "Zarządzanie partycjami.",
+            "en": "Partition management."
+          },
+          "packages": [
+            "partitionmanager"
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "pl": "Gry",
+        "en": "Games"
+      },
+      "icon": "applications-games",
+      "apps": [
+        {
+          "name": "Steam",
+          "icon": "steam",
+          "description": {
+            "pl": "Sklep i launcher gier. Wymaga multilib.",
+            "en": "Game store and launcher. Needs multilib."
+          },
+          "packages": [
+            "steam"
+          ],
+          "multilib": true,
+          "vulkan32": true
+        },
+        {
+          "name": "Lutris",
+          "icon": "lutris",
+          "description": {
+            "pl": "Gry z różnych źródeł w jednym miejscu.",
+            "en": "Games from many sources in one place."
+          },
+          "packages": [
+            "lutris"
+          ]
+        },
+        {
+          "name": "Wine",
+          "icon": "wine",
+          "description": {
+            "pl": "Uruchamianie programów Windows. Wymaga multilib.",
+            "en": "Run Windows programs. Needs multilib."
+          },
+          "packages": [
+            "wine"
+          ],
+          "multilib": true
+        },
+        {
+          "name": "Prism Launcher",
+          "icon": "prismlauncher",
+          "description": {
+            "pl": "Launcher Minecrafta.",
+            "en": "Minecraft launcher."
+          },
+          "packages": [
+            "prismlauncher"
+          ]
+        }
+      ]
+    }
+  ]
+}

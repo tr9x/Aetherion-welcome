@@ -1,0 +1,48 @@
+#pragma once
+
+#include <QSet>
+#include <QString>
+#include <QStringList>
+
+// Snapshot of the machine. probeSystem() blocks, so call it from a worker thread.
+struct SystemState {
+    QSet<QString> installed;
+    QStringList orphans;
+    QString plasmaVersion;
+    int pendingUpdates = 0;
+    qint64 diskFreeBytes = 0;
+    int diskUsedPercent = 0;
+    bool recentlyUpgraded = false;
+    bool firewalld = false;
+    bool systemUpToDate = false;
+    bool pacmanTuned = false;
+    bool multilib = false;
+    bool firewall = false;
+    bool localRtc = false;
+    bool snapshotsReady = false;
+    bool flathub = false;
+
+    bool hasAll(const QStringList &packages) const;
+};
+
+SystemState probeSystem();
+QString gpuVulkanPackage32();
+
+struct GpuSetup {
+    QStringList packages;
+    bool legacyNvidia = false; // older than Turing: not supported by nvidia-open
+};
+GpuSetup detectGpuSetup();
+
+// Blocking; run in a worker thread.
+QString buildReport();
+
+// True when started from the installation medium (archiso).
+bool isLiveSession();
+// Program and arguments of the system installer; empty when none is available.
+QStringList installerCommand();
+
+namespace autostart {
+bool isEnabled();
+bool setEnabled(bool enabled);
+} // namespace autostart

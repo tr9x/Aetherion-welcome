@@ -1,0 +1,45 @@
+# Aetherion Welcome
+
+Centrum powitalne dla **Aetherion Linux** (KDE Plasma, Qt 6, C++20). Autor: `Z3r[0x30]`.
+
+## Budowanie na Archu
+
+    sudo pacman -S --needed base-devel cmake ninja qt6-base
+    makepkg -si
+
+## Budowanie na GitHubie
+
+Po wysłaniu tego katalogu jako repozytorium zakładka **Actions** sama zbuduje paczkę w kontenerze
+Arch Linuxa, uruchomi testy, sprawdzi nazwy pakietów i na chwilę włączy program. Gotową paczkę
+pobierzesz z sekcji **Artifacts** udanego przebiegu.
+
+## Ustawienia dla dystrybucji
+
+**Lista programów:** `/usr/share/aetherion-welcome/apps.json`. Własną wersję umieść w
+`/etc/aetherion-welcome/apps.json`; ma pierwszeństwo i aktualizacja paczki jej nie nadpisze.
+Uszkodzony plik jest pomijany, a program wraca do listy domyślnej.
+
+**Instalator w trybie Live:** domyślnie `calamares`, a gdy go brak, `archinstall` w Konsole.
+Inne polecenie ustawisz w `/etc/aetherion-welcome/welcome.conf`:
+
+    [Live]
+    Installer=pkexec calamares
+
+Tryb Live można obejrzeć na zainstalowanym systemie: `AETHERION_LIVE=1 aetherion-welcome`.
+
+**Logi:** `~/.local/state/aetherion-welcome/welcome.log`.
+
+## Test w maszynie wirtualnej przed wydaniem ISO
+
+Zrób migawkę maszyny, potem sprawdź po kolei:
+
+- [ ] na ISO widać tryb Live, a przycisk instalacji uruchamia instalator
+- [ ] program startuje sam po zalogowaniu, a po odznaczeniu przełącznika już nie
+- [ ] jasny i ciemny motyw są czytelne, przełącznik PL/EN działa
+- [ ] okno hasła pojawia się przy zadaniu administratora, a „Anuluj” przerywa je bez szkód
+- [ ] „Wykonaj wszystkie zalecane” przechodzi do końca
+- [ ] instalacja jednego programu kończy się plakietką „Zainstalowano”
+- [ ] wiadomości Arch pojawiają się w „Narzędziach”
+- [ ] po włączeniu Timeshift i utworzeniu konfiguracji podgląd proponuje migawkę
+- [ ] sterowniki graficzne: po restarcie pulpit działa
+- [ ] naprawy dźwięku, sieci i zegara działają

@@ -1,0 +1,10 @@
+archlinux-keyring reflector ufw timeshift flatpak base-devel git go
+noto-fonts noto-fonts-emoji ttf-dejavu ttf-liberation ffmpeg gst-libav gst-plugins-good gst-plugins-bad gst-plugins-ugly
+firefox firefox-i18n-pl chromium vivaldi vlc vlc-plugins-all mpv gimp krita inkscape kdenlive obs-studio
+libreoffice-fresh libreoffice-fresh-pl okular thunderbird thunderbird-i18n-pl
+discord telegram-desktop signal-desktop element-desktop
+konsole btop fastfetch ark 7zip unrar filelight partitionmanager
+steam lutris wine prismlauncher
+lib32-nvidia-utils lib32-vulkan-radeon lib32-vulkan-intel lib32-vulkan-nouveau lib32-vulkan-swrast
+mesa vulkan-radeon vulkan-intel intel-media-driver vulkan-nouveau
+nvidia-open nvidia-open-lts nvidia-open-dkms nvidia-utils linux-headers linux-lts-headers
