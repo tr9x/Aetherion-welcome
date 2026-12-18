@@ -144,8 +144,15 @@ WelcomePage::WelcomePage(QWidget *parent)
     auto *heroLayout = new QHBoxLayout(hero);
     heroLayout->setContentsMargins(22, 20, 22, 20);
     heroLayout->setSpacing(20);
-    auto *logoPlate = new QLabel(hero);
-    logoPlate->setPixmap(QIcon(":/aetherion-welcome.svg").pixmap(84, 84));
+    // The logo has thin, light strokes, so it sits on a plate that follows the theme (white or dark).
+    auto *logoPlate = new Card(hero);
+    logoPlate->setFixedSize(100, 100);
+    auto *plateLayout = new QVBoxLayout(logoPlate);
+    plateLayout->setContentsMargins(0, 0, 0, 0);
+    auto *logo = new QLabel(logoPlate);
+    logo->setPixmap(QIcon(":/aetherion-welcome.svg").pixmap(QSize(80, 80), logo->devicePixelRatioF()));
+    logo->setAlignment(Qt::AlignCenter);
+    plateLayout->addWidget(logo);
     heroLayout->addWidget(logoPlate, 0, Qt::AlignTop);
     auto *texts = new QVBoxLayout;
     texts->setSpacing(8);
