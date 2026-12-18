@@ -9,6 +9,7 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QSysInfo>
+#include <QToolButton>
 #include <QTimer>
 #include <QUrl>
 
@@ -461,12 +462,41 @@ void FirstStepsPage::runRecommended()
 
 SoftwarePage::SoftwarePage(QWidget *parent)
     : Page({"Instalator programów", "Software Installer"},
-           {"Zaznacz programy i kliknij „Zainstaluj wybrane”. Wszystkie pochodzą z oficjalnych repozytoriów; "
-            "przy okazji system zostanie zaktualizowany.",
-            "Tick the apps and press Install selected. All come from the official repositories; "
-            "the system is upgraded at the same time."}, parent)
+           {"Zaznacz programy i kliknij „Zainstaluj wybrane”. Programy pochodzą z oficjalnych repozytoriów "
+            "(system zostanie przy okazji zaktualizowany) lub z Flathub. Kosz na zainstalowanym programie go usuwa.",
+            "Tick the apps and press Install selected. Apps come from the official repositories "
+            "(the system is upgraded at the same time) or from Flathub. The bin icon on an installed app removes it."}, parent)
 {
-    for (const Category &section : appCatalog()) {
+    const Catalog &catalog = appCatalog();
+    if (!catalog.bundles.isEmpty()) {
+        auto *label = makeLabel(m_content, 1.2, true);
+        bindText(label, {"Zestawy", "Bundles"});
+        m_layout->addSpacing(4);
+        m_layout->addWidget(label);
+        auto *bundles = new CardGrid(270, 4, m_content);
+        m_layout->addWidget(bundles);
+        for (const Bundle &bundle : catalog.bundles) {
+            auto *card = new Card(bundles);
+            card->setClickable(true);
+            auto *layout = new QHBoxLayout(card);
+            layout->setContentsMargins(14, 12, 12, 12);
+            layout->setSpacing(12);
+            layout->addWidget(makeIcon(bundle.icon, 40, card), 0, Qt::AlignTop);
+            auto *texts = new QVBoxLayout;
+            auto *title = makeLabel(card, 1.05, true);
+            bindText(title, bundle.title);
+            auto *text = makeLabel(card);
+            bindText(text, bundle.description);
+            texts->addWidget(title);
+            texts->addWidget(text);
+            layout->addLayout(texts, 1);
+            card->setToolTip(tx({"Kliknij, aby zaznaczyć lub odznaczyć cały zestaw", "Click to select or clear the whole bundle"}));
+            connect(card, &Card::clicked, this, [this, bundle] { selectBundle(bundle); });
+            bundles->add(card);
+            m_entries.append({bundle.title, bundle.description, bundle.icon, card});
+        }
+    }
+    for (const Category &section : catalog.categories) {
         auto *label = makeLabel(m_content, 1.2, true);
         bindText(label, section.title);
         m_layout->addSpacing(8);
@@ -513,13 +543,32 @@ void SoftwarePage::addApp(CardGrid *grid, const CatalogApp &app, const QString &
     check->setFocusPolicy(Qt::NoFocus); // the card itself takes keyboard focus
     check->setAccessibleName(app.name);
     layout->addWidget(check, 0, Qt::AlignTop);
-    card->setToolTip("pacman: " + app.packages.join(' '));
+    auto *remove = new QToolButton(card);
+    remove->setIcon(themeIcon("edit-delete"));
+    remove->setAutoRaise(true);
+    remove->setVisible(false);
+    remove->setToolTip(tx({"Odinstaluj", "Uninstall"}));
+    remove->setAccessibleName(tx({"Odinstaluj ", "Uninstall "}) + app.name);
+    layout->addWidget(remove, 0, Qt::AlignTop);
+    card->setToolTip(app.flatpak.isEmpty() ? "pacman: " + app.packages.join(' ') : "Flatpak: " + app.flatpak);
     card->setAccessibleName(app.name);
     card->setClickable(true);
     connect(card, &Card::clicked, check, &QCheckBox::toggle);
     connect(check, &QCheckBox::toggled, this, &SoftwarePage::refresh);
     grid->add(card);
-    m_apps.append({app.packages, card, check, badge, false, app.multilib, app.vulkan32});
+    const int index = static_cast<int>(m_apps.size());
+    connect(remove, &QToolButton::clicked, this, [this, index] { removeApp(index); });
+    App entry;
+    entry.name = app.name;
+    entry.packages = app.packages;
+    entry.flatpak = app.flatpak;
+    entry.remove = remove;
+    entry.card = card;
+    entry.check = check;
+    entry.badge = badge;
+    entry.multilib = app.multilib;
+    entry.vulkan32 = app.vulkan32;
+    m_apps.append(entry);
     const QString shown = QIcon::hasThemeIcon(app.icon) ? app.icon : fallback;
     m_entries.append({app.title, app.description, shown, card});
 }
@@ -532,6 +581,8 @@ void SoftwarePage::refresh()
         entry.card->setClickable(!entry.installed);
         entry.card->setSelected(!entry.installed && entry.check->isChecked());
         entry.badge->setVisible(entry.installed);
+        entry.remove->setVisible(entry.installed);
+        entry.remove->setEnabled(!m_busy);
         if (entry.installed)
             entry.badge->setState(Badge::Kind::Success, tx({"Zainstalowano", "Installed"}));
         else if (entry.check->isChecked())
@@ -549,8 +600,9 @@ void SoftwarePage::applyState(const SystemState &state)
 {
     m_known = true;
     m_multilib = state.multilib;
+    m_flathub = state.flathub;
     for (App &entry : m_apps) {
-        entry.installed = state.hasAll(entry.packages);
+        entry.installed = entry.flatpak.isEmpty() ? state.hasAll(entry.packages) : state.flatpaks.contains(entry.flatpak);
         if (entry.installed)
             entry.check->setChecked(false);
     }
@@ -566,16 +618,19 @@ void SoftwarePage::setBusy(bool busy)
 void SoftwarePage::installSelected()
 {
     QStringList packages;
+    QStringList flatpaks;
     bool needsMultilib = false;
     bool needsVulkan32 = false;
     for (const App &entry : std::as_const(m_apps)) {
-        if (!entry.installed && entry.check->isChecked()) {
-            packages += entry.packages;
-            needsMultilib = needsMultilib || entry.multilib;
-            needsVulkan32 = needsVulkan32 || entry.vulkan32;
-        }
+        if (entry.installed || !entry.check->isChecked())
+            continue;
+        packages += entry.packages;
+        if (!entry.flatpak.isEmpty())
+            flatpaks << entry.flatpak;
+        needsMultilib = needsMultilib || entry.multilib;
+        needsVulkan32 = needsVulkan32 || entry.vulkan32;
     }
-    if (packages.isEmpty())
+    if (packages.isEmpty() && flatpaks.isEmpty())
         return;
 
     if (needsMultilib && !m_multilib) {
@@ -584,12 +639,58 @@ void SoftwarePage::installSelected()
                                  "The selected apps need the multilib repository. Enable it in First Steps."}));
         return;
     }
+    if (!flatpaks.isEmpty() && !m_flathub) {
+        QMessageBox::warning(this, tx({"Potrzebny Flathub", "Flathub required"}),
+                             tx({"Wybrane programy pochodzą z Flathub. Włącz „Flatpak i Flathub” w „Pierwszych krokach”.",
+                                 "The selected apps come from Flathub. Enable Flatpak and Flathub in First Steps."}));
+        return;
+    }
     // Pick the 32-bit Vulkan driver explicitly, otherwise --noconfirm takes pacman's first choice.
     if (needsVulkan32)
         packages.prepend(gpuVulkanPackage32());
 
-    emit runRequested({Task{{"Instalacja programów", "Installing software"},
-                            {rootCommand("install", packages)}}});
+    QList<Task> tasks;
+    if (!packages.isEmpty())
+        tasks.append({{"Instalacja programów", "Installing software"}, {rootCommand("install", packages)}});
+    if (!flatpaks.isEmpty()) {
+        Task task{{"Instalacja programów z Flathub", "Installing apps from Flathub"}, {}};
+        for (const QString &id : std::as_const(flatpaks))
+            task.commands.append({"flatpak", {"install", "-y", "--noninteractive", "flathub", id}});
+        tasks.append(task);
+    }
+    emit runRequested(tasks);
+}
+
+void SoftwarePage::removeApp(int index)
+{
+    const App &entry = m_apps.at(index);
+    const QString what = entry.flatpak.isEmpty() ? entry.packages.join(", ") : entry.flatpak;
+    const auto answer = QMessageBox::question(
+        this, tx({"Odinstalować %1?", "Uninstall %1?"}).arg(entry.name),
+        tx({"Zostanie usunięte: %1\n\nRazem z zależnościami, których nic już nie używa. Twoje ustawienia i "
+            "pliki w katalogu domowym zostają.",
+            "This will remove: %1\n\nTogether with dependencies nothing else uses. Your settings and files "
+            "in your home folder are kept."}).arg(what),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+        return;
+    const Text title{"Usuwanie programu", "Removing software"};
+    if (entry.flatpak.isEmpty())
+        emit runRequested({Task{title, {rootCommand("remove-packages", entry.packages)}}});
+    else
+        emit runRequested({Task{title, {{"flatpak", {"uninstall", "-y", "--noninteractive", entry.flatpak}}}}});
+}
+
+void SoftwarePage::selectBundle(const Bundle &bundle)
+{
+    QList<App *> members;
+    for (App &entry : m_apps)
+        if (!entry.installed && bundle.apps.contains(entry.name))
+            members.append(&entry);
+    // A second click clears the bundle again.
+    const bool allSelected = std::all_of(members.cbegin(), members.cend(), [](const App *e) { return e->check->isChecked(); });
+    for (App *entry : std::as_const(members))
+        entry->check->setChecked(!allSelected);
 }
 
 // ---------------------------------------------------------------- Troubleshooting

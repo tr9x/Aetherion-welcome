@@ -306,6 +306,70 @@
     },
     {
       "title": {
+        "pl": "Programowanie",
+        "en": "Development"
+      },
+      "icon": "applications-development",
+      "apps": [
+        {
+          "name": "Code - OSS",
+          "icon": "visual-studio-code",
+          "description": {
+            "pl": "Edytor kodu z wtyczkami.",
+            "en": "Code editor with extensions."
+          },
+          "packages": [
+            "code"
+          ]
+        },
+        {
+          "name": "Kate",
+          "icon": "kate",
+          "description": {
+            "pl": "Edytor tekstu i kodu z KDE.",
+            "en": "Text and code editor from KDE."
+          },
+          "packages": [
+            "kate"
+          ]
+        },
+        {
+          "name": "Neovim",
+          "icon": "nvim",
+          "description": {
+            "pl": "Edytor w terminalu.",
+            "en": "Terminal editor."
+          },
+          "packages": [
+            "neovim"
+          ]
+        },
+        {
+          "name": "Git",
+          "icon": "git",
+          "description": {
+            "pl": "System kontroli wersji.",
+            "en": "Version control system."
+          },
+          "packages": [
+            "git"
+          ]
+        },
+        {
+          "name": "Narzędzia do kompilacji",
+          "icon": "applications-development",
+          "description": {
+            "pl": "Kompilator, make i inne (base-devel).",
+            "en": "Compiler, make and friends (base-devel)."
+          },
+          "packages": [
+            "base-devel"
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
         "pl": "Gry",
         "en": "Games"
       },
@@ -358,6 +422,126 @@
             "prismlauncher"
           ]
         }
+      ]
+    },
+    {
+      "title": {
+        "pl": "Z Flathub",
+        "en": "From Flathub"
+      },
+      "icon": "system-software-install",
+      "apps": [
+        {
+          "name": "Spotify",
+          "icon": "com.spotify.Client",
+          "description": {
+            "pl": "Muzyka w streamingu.",
+            "en": "Music streaming."
+          },
+          "flatpak": "com.spotify.Client"
+        },
+        {
+          "name": "Flatseal",
+          "icon": "com.github.tchx84.Flatseal",
+          "description": {
+            "pl": "Uprawnienia programów Flatpak.",
+            "en": "Permissions of Flatpak apps."
+          },
+          "flatpak": "com.github.tchx84.Flatseal"
+        },
+        {
+          "name": "Bottles",
+          "icon": "com.usebottles.bottles",
+          "description": {
+            "pl": "Programy Windows w osobnych środowiskach.",
+            "en": "Windows programs in separate environments."
+          },
+          "flatpak": "com.usebottles.bottles"
+        },
+        {
+          "name": "Obsidian",
+          "icon": "md.obsidian.Obsidian",
+          "description": {
+            "pl": "Notatki w plikach Markdown.",
+            "en": "Notes in Markdown files."
+          },
+          "flatpak": "md.obsidian.Obsidian"
+        }
+      ]
+    }
+  ],
+  "bundles": [
+    {
+      "title": {
+        "pl": "Gracz",
+        "en": "Gamer"
+      },
+      "icon": "applications-games",
+      "description": {
+        "pl": "Steam, Lutris, Wine, Prism Launcher, Discord i OBS.",
+        "en": "Steam, Lutris, Wine, Prism Launcher, Discord and OBS."
+      },
+      "apps": [
+        "Steam",
+        "Lutris",
+        "Wine",
+        "Prism Launcher",
+        "Discord",
+        "OBS Studio"
+      ]
+    },
+    {
+      "title": {
+        "pl": "Biuro",
+        "en": "Office"
+      },
+      "icon": "applications-office",
+      "description": {
+        "pl": "LibreOffice, Okular, Thunderbird i Firefox.",
+        "en": "LibreOffice, Okular, Thunderbird and Firefox."
+      },
+      "apps": [
+        "LibreOffice",
+        "Okular",
+        "Thunderbird",
+        "Firefox"
+      ]
+    },
+    {
+      "title": {
+        "pl": "Programista",
+        "en": "Developer"
+      },
+      "icon": "applications-development",
+      "description": {
+        "pl": "Code - OSS, Kate, Neovim, Git, base-devel i Konsole.",
+        "en": "Code - OSS, Kate, Neovim, Git, base-devel and Konsole."
+      },
+      "apps": [
+        "Code - OSS",
+        "Kate",
+        "Neovim",
+        "Git",
+        "Narzędzia do kompilacji",
+        "Konsole"
+      ]
+    },
+    {
+      "title": {
+        "pl": "Twórca",
+        "en": "Creator"
+      },
+      "icon": "applications-graphics",
+      "description": {
+        "pl": "GIMP, Krita, Inkscape, Kdenlive i OBS.",
+        "en": "GIMP, Krita, Inkscape, Kdenlive and OBS."
+      },
+      "apps": [
+        "GIMP",
+        "Krita",
+        "Inkscape",
+        "Kdenlive",
+        "OBS Studio"
       ]
     }
   ]

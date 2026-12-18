@@ -3,11 +3,13 @@
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QFileDialog>
+#include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLocale>
 #include <QMessageBox>
+#include <QProcess>
 #include <QSaveFile>
 #include <QTimer>
 #include <QtConcurrent>
@@ -18,6 +20,68 @@ ToolsPage::ToolsPage(NewsFeed *news, QWidget *parent)
             "Arch Linux news, help with reporting problems and the desktop look."}, parent),
       m_news(news)
 {
+    // ---- hardware
+    const auto buttonRow = [this](QVBoxLayout *box) {
+        auto *row = new QHBoxLayout;
+        row->addStretch();
+        box->addLayout(row);
+        return row;
+    };
+    const auto hardware = [this, &buttonRow](const QString &icon, const Text &title, const Text &description,
+                                             const Text &runLabel, const Task &task, const QStringList &settings) {
+        QVBoxLayout *box = addSection(icon, title, description);
+        QHBoxLayout *row = buttonRow(box);
+        auto *run = new QPushButton(themeIcon("system-run"), {}, m_content);
+        bindText(run, runLabel, runLabel);
+        connect(run, &QPushButton::clicked, this, [this, task] { emit runRequested({task}); });
+        row->insertWidget(row->count() - 1, run);
+        m_lookButtons.append(run);
+        if (!settings.isEmpty()) {
+            auto *open = new QPushButton(themeIcon("preferences-system"), {}, m_content);
+            bindText(open, {"Otwórz ustawienia KDE", "Open KDE settings"}, {"Otwiera systemsettings", "Opens systemsettings"});
+            connect(open, &QPushButton::clicked, this, [this, settings] {
+                if (!QProcess::startDetached("systemsettings", settings))
+                    QMessageBox::warning(this, tx({"Brak programu", "Not installed"}),
+                                         tx({"Nie znaleziono programu systemsettings.", "systemsettings was not found."}));
+            });
+            row->insertWidget(row->count() - 1, open);
+        }
+    };
+    hardware("printer", {"Drukarka", "Printer"},
+             {"Instaluje drukowanie (CUPS, drukowanie do PDF) i moduł drukarek w ustawieniach KDE. "
+              "Dodasz drukarkę w ustawieniach KDE.",
+              "Installs printing (CUPS, print to PDF) and the printer module of KDE settings. "
+              "You add the printer in KDE settings."},
+             {"Skonfiguruj drukowanie", "Set up printing"},
+             Task{{"Konfiguracja drukowania", "Setting up printing"}, {rootCommand("setup-printing")}},
+             {"kcm_printer_manager"});
+    hardware("preferences-system-bluetooth", {"Bluetooth", "Bluetooth"},
+             {"Instaluje obsługę Bluetooth i uruchamia ją. Urządzenia sparujesz w ustawieniach KDE.",
+              "Installs Bluetooth support and starts it. You pair devices in KDE settings."},
+             {"Włącz Bluetooth", "Enable Bluetooth"},
+             Task{{"Konfiguracja Bluetooth", "Setting up Bluetooth"}, {rootCommand("setup-bluetooth")}},
+             {"kcm_bluetooth"});
+    hardware("network-wireless", {"Diagnoza Wi-Fi", "Wi-Fi diagnosis"},
+             {"Pokazuje w terminalu blokady radiowe, model karty sieciowej i stan połączeń. "
+              "Gdy karta nie działa, nazwę jej układu wyszukaj w Arch Wiki.",
+              "Shows radio blocks, the network card model and connection state in the terminal. "
+              "If the card does not work, look up its chip name in the Arch Wiki."},
+             {"Uruchom diagnozę", "Run the diagnosis"},
+             Task{{"Diagnoza Wi-Fi", "Wi-Fi diagnosis"},
+                  {{"bash", {"-c", "rfkill list; echo; lspci -nnk 2>/dev/null | grep -iA3 'network\\|wireless' || "
+                                   "echo '(lspci: no network device found or pciutils missing)'; echo; nmcli device status"}}}},
+             {});
+    if (!QDir("/sys/class/power_supply").entryList({"BAT*"}, QDir::Dirs | QDir::NoDotAndDotDot).isEmpty()) {
+        hardware("battery", {"Laptop: zasilanie", "Laptop: power"},
+                 {"Włącza profile zasilania (oszczędny, zrównoważony, wydajny) używane przez Plasmę. "
+                  "Limit ładowania baterii ustawisz w ustawieniach KDE, w Zarządzaniu energią.",
+                  "Enables power profiles (power saver, balanced, performance) used by Plasma. "
+                  "Set the battery charge limit in KDE settings under Power Management."},
+                 {"Włącz profile zasilania", "Enable power profiles"},
+                 Task{{"Profile zasilania", "Power profiles"}, {rootCommand("setup-power")}},
+                 {"kcm_powerdevilprofilesconfig"});
+    }
+
     // ---- news
     QVBoxLayout *newsBox = addSection("view-pim-news", {"Wiadomości Arch Linuxa", "Arch Linux news"},
                                       {"Przeczytaj przed aktualizacją: czasem wymaga ona ręcznych czynności. "

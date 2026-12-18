@@ -128,6 +128,10 @@ SystemState probeSystem()
 
     if (const auto out = run("flatpak", {"remotes", "--system", "--columns=name"}))
         state.flathub = out->split('\n').contains("flathub");
+    if (const auto out = run("flatpak", {"list", "--app", "--columns=application"})) {
+        const QStringList ids = out->split('\n', Qt::SkipEmptyParts);
+        state.flatpaks = QSet<QString>(ids.begin(), ids.end());
+    }
 
     if (const auto out = run("plasmashell", {"--version"}))
         state.plasmaVersion = out->section(' ', -1);

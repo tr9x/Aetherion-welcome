@@ -125,7 +125,10 @@ public:
 
 private:
     struct App {
+        QString name;
         QStringList packages;
+        QString flatpak;
+        QToolButton *remove = nullptr;
         Card *card = nullptr;
         QCheckBox *check = nullptr;
         Badge *badge = nullptr;
@@ -135,12 +138,15 @@ private:
     };
     void addApp(CardGrid *grid, const CatalogApp &app, const QString &fallback);
     void installSelected();
+    void removeApp(int index);
+    void selectBundle(const Bundle &bundle);
     void refresh();
 
     QList<App> m_apps;
     QPushButton *m_install = nullptr;
     QWidget *m_footer = nullptr;
     bool m_multilib = false;
+    bool m_flathub = false;
     bool m_known = false;
     bool m_busy = false;
 };

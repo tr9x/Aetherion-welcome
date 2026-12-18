@@ -11,6 +11,7 @@ struct CatalogApp {
     Text title; // the name again, for the search box
     Text description;
     QStringList packages;
+    QString flatpak; // Flathub application id; empty for pacman apps
     bool multilib = false;
     bool vulkan32 = false;
 };
@@ -21,8 +22,21 @@ struct Category {
     QList<CatalogApp> apps;
 };
 
+struct Bundle {
+    Text title;
+    Text description;
+    QString icon;
+    QStringList apps; // names of catalog entries
+};
+
+struct Catalog {
+    QList<Category> categories;
+    QList<Bundle> bundles;
+    bool isEmpty() const { return categories.isEmpty(); }
+};
+
 // Entries with missing fields or invalid package names are skipped.
-QList<Category> parseCatalog(const QByteArray &json);
+Catalog parseCatalog(const QByteArray &json);
 
 // /etc override, then the packaged file, then the copy built into the program.
-const QList<Category> &appCatalog();
+const Catalog &appCatalog();

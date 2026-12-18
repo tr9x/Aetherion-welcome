@@ -13,7 +13,9 @@ for command in pacman-key systemctl timedatectl ufw paccache flatpak timeshift; 
 done
 cat >"$work/bin/pacman" <<'STUB'
 #!/bin/sh
-if [ "$1" = -Qpq ]; then
+if [ "$1" = -Qq ] && [ "$2" = tlp ]; then
+    exit "${STUB_TLP:-1}"
+elif [ "$1" = -Qpq ]; then
     case "$(basename "$2")" in yay-*) echo yay ;; *) echo other ;; esac
 else
     echo "STUB pacman $*"
@@ -70,6 +72,12 @@ exec 9<&-
 ! run bogus >/dev/null 2>&1 || fail "unknown action accepted"
 ! run tune-pacman >/dev/null 2>&1 || fail "system action reachable from the package helper"
 ! run_system install btop >/dev/null 2>&1 || fail "package action reachable from the system helper"
+! run_system remove-packages -dd >/dev/null 2>&1 || fail "option accepted as package to remove"
+[[ $(run_system remove-packages firefox) == *"pacman -Rns --noconfirm -- firefox"* ]] || fail "remove command"
+! run remove-packages firefox >/dev/null 2>&1 || fail "removal reachable from the package helper"
+run setup-bluetooth | grep -q 'enable --now bluetooth.service' || fail "setup-bluetooth"
+run setup-power | grep -q 'power-profiles-daemon.service' || fail "setup-power"
+! STUB_TLP=0 run setup-power >/dev/null 2>&1 || fail "setup-power ran next to tlp"
 [[ $(run install btop) == *"pacman -Syu --needed --noconfirm -- btop"* ]] || fail "install command"
 
 # install-local: only the caller's own, correctly named yay file in the build directory

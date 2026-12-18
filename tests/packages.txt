@@ -8,3 +8,4 @@ steam lutris wine prismlauncher
 lib32-nvidia-utils lib32-vulkan-radeon lib32-vulkan-intel lib32-vulkan-nouveau lib32-vulkan-swrast
 mesa vulkan-radeon vulkan-intel intel-media-driver vulkan-nouveau
 nvidia-open nvidia-open-lts nvidia-open-dkms nvidia-utils linux-headers linux-lts-headers
+cups cups-pdf print-manager bluez bluez-utils bluedevil power-profiles-daemon code kate neovim

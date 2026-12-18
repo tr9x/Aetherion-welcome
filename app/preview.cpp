@@ -46,6 +46,14 @@ QString explain(const Command &command)
         return tx({"Instalacja i włączenie zapory ufw", "Install and enable the ufw firewall"});
     if (action == "enable-flathub")
         return tx({"Instalacja Flatpak i dodanie Flathub", "Install Flatpak and add Flathub"});
+    if (action == "remove-packages")
+        return tx({"Usunięcie pakietów (z niepotrzebnymi zależnościami): ", "Remove packages (with unneeded dependencies): "}) + rest;
+    if (action == "setup-printing")
+        return tx({"Instalacja CUPS i włączenie drukowania", "Install CUPS and enable printing"});
+    if (action == "setup-bluetooth")
+        return tx({"Instalacja BlueZ i włączenie Bluetooth", "Install BlueZ and enable Bluetooth"});
+    if (action == "setup-power")
+        return tx({"Instalacja i włączenie power-profiles-daemon", "Install and enable power-profiles-daemon"});
     if (action == "snapshot")
         return tx({"Migawka systemu w Timeshift", "System snapshot with Timeshift"});
     if (action == "snapshot-list")

@@ -29,7 +29,8 @@ QByteArray read(const char *path)
 int main(int argc, char *argv[])
 {
     check(argc == 3, "two file arguments");
-    const QList<Category> categories = parseCatalog(read(argv[1]));
+    const Catalog catalog = parseCatalog(read(argv[1]));
+    const QList<Category> &categories = catalog.categories;
     const QList<QByteArray> words = read(argv[2]).simplified().split(' ');
     const QSet<QByteArray> known(words.begin(), words.end());
 
@@ -39,14 +40,23 @@ int main(int argc, char *argv[])
         for (const CatalogApp &app : category.apps) {
             ++apps;
             check(*app.description.pl && *app.description.en, "description in both languages");
+            check(app.packages.isEmpty() != app.flatpak.isEmpty(), "pacman packages or a Flatpak id, not both");
             for (const QString &package : app.packages)
                 check(known.contains(package.toUtf8()), "package is listed in packages.txt");
         }
     }
-    check(categories.size() == 6 && apps == 27, "no entry was silently dropped");
+    check(categories.size() == 8 && apps == 36, "no entry was silently dropped");
 
+    check(catalog.bundles.size() == 4, "all bundles resolve");
+    for (const Bundle &bundle : catalog.bundles)
+        check(*bundle.title.pl && *bundle.title.en && bundle.apps.size() >= 4, "bundle is complete");
+    check(parseCatalog(R"({"categories":[{"apps":[{"name":"x","flatpak":"--user"}]}]})").isEmpty(),
+          "option-like Flatpak id is rejected");
     check(parseCatalog("broken").isEmpty(), "broken file gives nothing");
     check(parseCatalog(R"({"categories":[{"apps":[{"name":"x","packages":["--root=/"]}]}]})").isEmpty(),
           "option-like package name is rejected");
+    check(parseCatalog(R"({"categories":[{"title":{"pl":"a","en":"a"},"apps":[{"name":"x","packages":["x"]}]}],
+                          "bundles":[{"apps":["x","missing"]}]})").bundles.first().apps == QStringList{"x"},
+          "unknown bundle members are dropped");
     return EXIT_SUCCESS;
 }

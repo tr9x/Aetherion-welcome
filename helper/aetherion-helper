@@ -21,6 +21,18 @@ case $action in
     snapshot)
         command -v timeshift >/dev/null || die "timeshift is not installed"
         timeshift --create --comments "Aetherion Welcome: before changes" --scripted ;;
+    setup-printing)
+        pacman -Syu --needed --noconfirm cups cups-pdf print-manager
+        systemctl enable --now cups.socket ;;
+    setup-bluetooth)
+        pacman -Syu --needed --noconfirm bluez bluez-utils bluedevil
+        systemctl enable --now bluetooth.service ;;
+    setup-power)
+        if pacman -Qq tlp >/dev/null 2>&1; then
+            die "tlp is installed and would conflict with power-profiles-daemon; remove it first"
+        fi
+        pacman -Syu --needed --noconfirm power-profiles-daemon
+        systemctl enable --now power-profiles-daemon.service ;;
     snapshot-list)
         command -v timeshift >/dev/null || die "timeshift is not installed"
         timeshift --list --scripted ;;

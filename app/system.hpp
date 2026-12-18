@@ -22,6 +22,7 @@ struct SystemState {
     bool snapshotsReady = false;
     QStringList pacnew;
     bool flathub = false;
+    QSet<QString> flatpaks; // installed Flatpak application ids
 
     bool hasAll(const QStringList &packages) const;
 };

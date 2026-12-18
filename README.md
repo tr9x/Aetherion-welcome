@@ -32,6 +32,10 @@ na kilka minut. `aetherion-helper-system` (pacman.conf, multilib, zapora, zegar 
 pakietów) pyta o hasło za każdym razem. Dlatego „Wykonaj wszystkie zalecane” może poprosić o hasło
 kilka razy.
 
+**Zestawy i programy z Flathub:** w `apps.json` sekcja `"bundles"` wymienia nazwy programów z katalogu,
+a wpis z polem `"flatpak": "id.aplikacji"` zamiast `"packages"` instaluje program z Flathub (wymaga
+kroku „Flatpak i Flathub”). Nieznane nazwy w zestawie są pomijane.
+
 **Powiadomienia:** włączasz je w „Zdrowiu systemu”. Powstaje wtedy plik
 `~/.config/autostart/aetherion-welcome-tray.desktop`, a program uruchamia się po zalogowaniu w zasobniku
 (`aetherion-welcome --tray`). Co 6 godzin wywołuje `checkupdates`, które nie wymaga uprawnień.
@@ -50,6 +54,10 @@ Zrób migawkę maszyny, potem sprawdź po kolei:
 - [ ] po włączeniu powiadomień ikona pojawia się w zasobniku po ponownym zalogowaniu, a zamknięcie okna chowa je
 - [ ] kliknięcie ikony lub wpisu w menu otwiera to samo okno, bez drugiego procesu
 - [ ] „Utwórz migawkę” i „Pokaż listę” działają przy skonfigurowanym Timeshift
+- [ ] kliknięcie zestawu zaznacza jego programy, drugie kliknięcie je odznacza
+- [ ] zainstalowany program ma kosz; odinstalowanie pyta o hasło i znika z listy zainstalowanych
+- [ ] program z Flathub instaluje się po włączeniu Flatpak; Polkit Flatpaka może poprosić o hasło
+- [ ] kreatory drukarki, Bluetooth i zasilania (na laptopie) kończą się powodzeniem
 - [ ] program startuje sam po zalogowaniu, a po odznaczeniu przełącznika już nie
 - [ ] jasny i ciemny motyw są czytelne, przełącznik PL/EN działa
 - [ ] okno hasła pojawia się przy zadaniu administratora, a „Anuluj” przerywa je bez szkód
