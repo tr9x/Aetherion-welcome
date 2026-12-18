@@ -34,6 +34,8 @@ public:
     // Same for the option with this Polish title; false when the page has no such option.
     // Starts the attention effect shortly after the page became visible.
     void pulse(Card *card, Card::Attention kind);
+    // The option with this Polish title, or nullptr. Used for navigation and by --check-help.
+    const SearchEntry *findOption(const QString &title) const;
     bool revealOption(const QString &title, Card::Attention kind = Card::Attention::Hint);
     // Titles of options that have no "?" button (used by the --check-help self-test).
     QStringList optionsWithoutHelp() const;

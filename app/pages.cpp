@@ -119,13 +119,20 @@ void Page::pulse(Card *card, Card::Attention kind)
     QTimer::singleShot(220, card, [card, kind] { card->pulse(kind); });
 }
 
+const SearchEntry *Page::findOption(const QString &title) const
+{
+    // Titles are UTF-8 literals; QLatin1String here would break every title with a Polish letter.
+    for (const SearchEntry &entry : m_entries)
+        if (title == QString::fromUtf8(entry.title.pl))
+            return &entry;
+    return nullptr;
+}
+
 bool Page::revealOption(const QString &title, Card::Attention kind)
 {
-    for (const SearchEntry &entry : std::as_const(m_entries)) {
-        if (title == QLatin1String(entry.title.pl)) {
-            reveal(entry.card, kind);
-            return true;
-        }
+    if (const SearchEntry *entry = findOption(title)) {
+        reveal(entry->card, kind);
+        return true;
     }
     qWarning("No option called \"%s\" on this page", qPrintable(title));
     return false;

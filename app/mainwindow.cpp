@@ -502,11 +502,7 @@ QStringList MainWindow::brokenLinks() const
 {
     QStringList broken;
     for (const Target &target : allTargets) {
-        const auto &entries = m_pages.at(target.page)->searchEntries();
-        const bool found = std::any_of(entries.cbegin(), entries.cend(), [&target](const SearchEntry &entry) {
-            return QLatin1String(entry.title.pl) == QLatin1String(target.title);
-        });
-        if (!found)
+        if (!m_pages.at(target.page)->findOption(QString::fromUtf8(target.title)))
             broken << QString::fromUtf8(target.title);
     }
     return broken;
