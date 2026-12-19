@@ -8,7 +8,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLocale>
-#include <QMessageBox>
+#include "dialogs.hpp"
 #include <QProcess>
 #include <QSaveFile>
 #include <QTimer>
@@ -51,8 +51,8 @@ ToolsPage::ToolsPage(NewsFeed *news, NewsFeed *distroNews, QWidget *parent)
             bindText(open, {"Otwórz ustawienia KDE", "Open KDE settings"}, {"Otwiera systemsettings", "Opens systemsettings"});
             connect(open, &QPushButton::clicked, this, [this, settings] {
                 if (!QProcess::startDetached("systemsettings", settings))
-                    QMessageBox::warning(this, tx({"Brak programu", "Not installed"}),
-                                         tx({"Nie znaleziono programu systemsettings.", "systemsettings was not found."}));
+                    ui::inform(this, ui::Tone::Warning, tx({"Brak programu", "Not installed"}),
+                               tx({"Nie znaleziono programu systemsettings.", "systemsettings was not found."}));
             });
             row->insertWidget(row->count() - 1, open);
         }
@@ -174,7 +174,7 @@ ToolsPage::ToolsPage(NewsFeed *news, NewsFeed *distroNews, QWidget *parent)
             return;
         QSaveFile file(path);
         if (!file.open(QIODevice::WriteOnly) || file.write(m_report->toPlainText().toUtf8()) < 0 || !file.commit())
-            QMessageBox::warning(this, tx({"Błąd zapisu", "Save failed"}), file.errorString());
+            ui::inform(this, ui::Tone::Danger, tx({"Błąd zapisu", "Save failed"}), file.errorString());
     });
 
     // ---- appearance

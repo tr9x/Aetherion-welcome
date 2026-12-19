@@ -1,10 +1,10 @@
 #include "servicesdialog.hpp"
 
-#include "i18n.hpp"
 #include "logdialog.hpp"
 #include "widgets.hpp"
 
 #include <QHBoxLayout>
+#include <QSignalBlocker>
 #include <QHeaderView>
 #include <QVBoxLayout>
 
@@ -46,19 +46,18 @@ private:
     qreal m_wave = 0.0;
 };
 
-ServicesDialog::ServicesDialog(QWidget *parent) : QDialog(parent)
+ServicesDialog::ServicesDialog(QWidget *parent)
+    : ui::StyledDialog(tx({"Usługi systemowe", "System services"}),
+                       tx({"Usługi to programy działające w tle, np. internet czy dźwięk. Te, które się zepsuły, "
+                           "są podświetlone i pulsują.",
+                           "Services are programs running in the background, such as the internet or sound. The "
+                           "ones that broke are highlighted and pulse."}),
+                       "preferences-system-services", ui::Tone::Info, parent)
 {
-    setWindowTitle(tx({"Usługi systemowe", "System services"}));
-    resize(900, 560);
-    auto *layout = new QVBoxLayout(this);
+    resize(960, 640);
 
-    auto *intro = new QLabel(tx({"Usługi to programy działające w tle, np. internet czy dźwięk. Te, które się "
-                                 "zepsuły, są podświetlone i pulsują.",
-                                 "Services are programs running in the background, such as the internet or sound. "
-                                 "The ones that broke are highlighted and pulse."}),
-                             this);
-    intro->setWordWrap(true);
-    layout->addWidget(intro);
+    m_summary = new ui::Callout(ui::Tone::Info, tx({"Wczytuję…", "Loading…"}), this);
+    body()->addWidget(m_summary);
 
     auto *bar = new QHBoxLayout;
     m_filter = new QComboBox(this);
@@ -72,35 +71,33 @@ ServicesDialog::ServicesDialog(QWidget *parent) : QDialog(parent)
     bar->addWidget(m_filter);
     bar->addWidget(m_search, 1);
     bar->addWidget(m_reload);
-    layout->addLayout(bar);
+    body()->addLayout(bar);
 
     m_tree = new ServiceTree(this);
     m_tree->setColumnCount(4);
-    m_tree->setHeaderLabels({tx({"Usługa", "Service"}), tx({"Stan", "State"}), tx({"Opis", "Description"}),
+    m_tree->setHeaderLabels({tx({"Jednostka", "Unit"}), tx({"Stan", "State"}), tx({"Opis", "Description"}),
                              tx({"Zakres", "Scope"})});
     m_tree->setRootIsDecorated(false);
     m_tree->setUniformRowHeights(true);
     m_tree->setAllColumnsShowFocus(true);
+    m_tree->setAlternatingRowColors(true);
+    m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_tree->header()->setSectionResizeMode(2, QHeaderView::Stretch);
-    layout->addWidget(m_tree, 1);
+    body()->addWidget(m_tree, 1);
 
-    m_summary = new QLabel(this);
-    layout->addWidget(m_summary);
-
-    auto *buttons = new QHBoxLayout;
-    m_log = new QPushButton(themeIcon("view-list-details"), tx({"Pokaż dziennik", "Show log"}), this);
-    m_log->setToolTip(tx({"Ostatnie wpisy tej usługi od startu systemu", "The latest log entries of this service since boot"}));
-    m_restartButton = new QPushButton(themeIcon("view-refresh"), tx({"Uruchom ponownie", "Restart"}), this);
-    m_restartButton->setToolTip(tx({"Dostępne dla usług z błędem. Usługi systemowe wymagają hasła.",
-                                    "Available for failed services. System services need the password."}));
-    auto *close = new QPushButton(tx({"Zamknij", "Close"}), this);
-    buttons->addWidget(m_log);
-    buttons->addWidget(m_restartButton);
-    buttons->addStretch();
-    buttons->addWidget(close);
-    layout->addLayout(buttons);
+    m_log = addButton(tx({"Pokaż dziennik", "Show log"}), Role::Action, "view-list-details");
+    m_log->setToolTip(tx({"Ostatnie wpisy zaznaczonej jednostki od startu systemu",
+                          "The latest log entries of the selected unit since boot"}));
+    m_repairSelected = addButton(tx({"Napraw zaznaczone", "Repair selected"}), Role::Action, "tools-wizard");
+    m_repairSelected->setToolTip(tx({"Czyści znacznik błędu i uruchamia ponownie. Usługi systemowe wymagają "
+                                     "hasła (jednego dla wszystkich).",
+                                     "Clears the failure and restarts. System services need the password "
+                                     "(one for all of them)."}));
+    addButtonStretch();
+    addButton(tx({"Zamknij", "Close"}), Role::Reject);
+    m_repairAll = addButton(tx({"Napraw wszystkie z błędem", "Repair all failed"}), Role::Action, "tools-wizard", true);
 
     m_pulse.setStartValue(0.0);
     m_pulse.setEndValue(1.0);
@@ -109,25 +106,38 @@ ServicesDialog::ServicesDialog(QWidget *parent) : QDialog(parent)
             [this](const QVariant &value) { m_tree->setWave(attention::wave(value.toReal())); });
     connect(&m_pulse, &QVariantAnimation::finished, this, [this] { m_tree->setWave(0.0); });
 
-    connect(close, &QPushButton::clicked, this, &QDialog::reject);
     connect(m_reload, &QPushButton::clicked, this, &ServicesDialog::load);
     connect(m_filter, &QComboBox::currentIndexChanged, this, &ServicesDialog::applyFilter);
     connect(m_search, &QLineEdit::textChanged, this, &ServicesDialog::applyFilter);
     connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &ServicesDialog::updateButtons);
     connect(m_log, &QPushButton::clicked, this, [this] {
-        if (const ServiceUnit *unit = selected()) {
-            QStringList arguments;
-            if (unit->user)
-                arguments << "--user";
-            arguments << "-u" << unit->name << "-b" << "-n" << "150" << "--no-pager" << "-o" << "short-iso";
-            LogViewDialog(tx({"Dziennik: ", "Log: "}) + unit->name, "journalctl", arguments, this).exec();
-        }
+        const auto units = selectedUnits();
+        if (units.size() != 1)
+            return;
+        const ServiceUnit *unit = units.first();
+        QStringList arguments;
+        if (unit->user)
+            arguments << "--user";
+        arguments << "-u" << unit->name << "-b" << "-n" << "150" << "--no-pager" << "-o" << "short-iso";
+        LogViewDialog(tx({"Dziennik: ", "Log: "}) + unit->name,
+                      tx({"Ostatnie wpisy tej jednostki od startu systemu.",
+                          "The latest entries of this unit since boot."}),
+                      "journalctl", arguments, this)
+            .exec();
     });
-    connect(m_restartButton, &QPushButton::clicked, this, [this] {
-        if (const ServiceUnit *unit = selected(); unit && unit->failed() && validServiceName(unit->name)) {
-            m_restart = Restart{unit->name, unit->user};
+    connect(m_repairSelected, &QPushButton::clicked, this, [this] {
+        m_repairs = repairable(selectedUnits());
+        if (!m_repairs.isEmpty())
             accept();
-        }
+    });
+    connect(m_repairAll, &QPushButton::clicked, this, [this] {
+        QList<const ServiceUnit *> failed;
+        for (const ServiceUnit &unit : std::as_const(m_units))
+            if (unit.failed())
+                failed << &unit;
+        m_repairs = repairable(failed);
+        if (!m_repairs.isEmpty())
+            accept();
     });
     load();
 }
@@ -162,7 +172,8 @@ void ServicesDialog::startQuery(int slot, bool user)
     QStringList arguments;
     if (user)
         arguments << "--user";
-    arguments << "list-units" << "--type=service" << "--all" << "--no-legend" << "--plain" << "--no-pager";
+    arguments << "list-units" << "--type=" + serviceUnitTypesArgument() << "--all" << "--no-legend" << "--plain"
+              << "--no-pager";
     ++m_pending;
     query.start("systemctl", arguments);
 }
@@ -172,6 +183,7 @@ void ServicesDialog::load()
     if (m_pending > 0)
         return;
     m_reload->setEnabled(false);
+    m_summary->setTone(ui::Tone::Info);
     m_summary->setText(tx({"Wczytuję…", "Loading…"}));
     startQuery(0, false);
     startQuery(1, true);
@@ -231,23 +243,51 @@ void ServicesDialog::applyFilter()
         item->setHidden(!(matchesMode && matchesText));
         shown += item->isHidden() ? 0 : 1;
     }
-    m_summary->setText(failed == 0 ? tx({"Żadna usługa nie zgłasza błędu. Widoczne: %1.", "No service reports a failure. Shown: %1."}).arg(shown)
-                                   : tx({"Usługi z błędem: %1. Widoczne: %2.", "Failed services: %1. Shown: %2."}).arg(failed).arg(shown));
+    if (failed == 0) {
+        m_summary->setTone(ui::Tone::Success);
+        m_summary->setText(tx({"<b>Żadna usługa nie zgłasza błędu.</b> Widoczne jednostki: %1.",
+                               "<b>No service reports a failure.</b> Units shown: %1."}).arg(shown));
+    } else {
+        m_summary->setTone(ui::Tone::Warning);
+        m_summary->setText(tx({"<b>Jednostki z błędem: %1.</b> Zaznacz wiersz, aby zobaczyć dziennik albo naprawić "
+                               "tylko wybrane. Widoczne: %2.",
+                               "<b>Failed units: %1.</b> Select a row to see its log or repair just the chosen "
+                               "ones. Shown: %2."}).arg(failed).arg(shown));
+    }
     updateButtons();
 }
 
-const ServiceUnit *ServicesDialog::selected() const
+QList<const ServiceUnit *> ServicesDialog::selectedUnits() const
 {
-    const auto items = m_tree->selectedItems();
-    if (items.isEmpty())
-        return nullptr;
-    const int index = m_tree->indexOfTopLevelItem(items.first());
-    return index >= 0 && index < m_units.size() ? &m_units.at(index) : nullptr;
+    QList<const ServiceUnit *> units;
+    for (QTreeWidgetItem *item : m_tree->selectedItems()) {
+        const int index = m_tree->indexOfTopLevelItem(item);
+        if (index >= 0 && index < m_units.size())
+            units << &m_units.at(index);
+    }
+    return units;
+}
+
+QList<ServicesDialog::Repair> ServicesDialog::repairable(const QList<const ServiceUnit *> &units) const
+{
+    QList<Repair> result;
+    for (const ServiceUnit *unit : units)
+        if (unit->failed() && restartableUnit(unit->name))
+            result.append({unit->name, unit->user});
+    return result;
 }
 
 void ServicesDialog::updateButtons()
 {
-    const ServiceUnit *unit = selected();
-    m_log->setEnabled(unit != nullptr && validServiceName(unit->name));
-    m_restartButton->setEnabled(unit != nullptr && unit->failed() && validServiceName(unit->name));
+    const auto selected = selectedUnits();
+    m_log->setEnabled(selected.size() == 1 && validUnitName(selected.first()->name));
+    m_repairSelected->setEnabled(!repairable(selected).isEmpty());
+    QList<const ServiceUnit *> failed;
+    for (const ServiceUnit &unit : std::as_const(m_units))
+        if (unit.failed())
+            failed << &unit;
+    const int count = static_cast<int>(repairable(failed).size());
+    m_repairAll->setEnabled(count > 0);
+    m_repairAll->setText(count > 0 ? tx({"Napraw wszystkie z błędem (%1)", "Repair all failed (%1)"}).arg(count)
+                                   : tx({"Napraw wszystkie z błędem", "Repair all failed"}));
 }

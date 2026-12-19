@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(aetherion-welcome VERSION 1.0.12 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
+project(aetherion-welcome VERSION 1.0.13 DESCRIPTION "Aetherion Linux Welcome Center" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,8 @@ qt_add_executable(aetherion-welcome
     app/wizard.hpp     app/wizard.cpp
     app/help.hpp       app/help.cpp
     app/services.hpp   app/services.cpp
+    app/dialogs.hpp    app/dialogs.cpp
+    app/fixdialogs.hpp app/fixdialogs.cpp
     app/logdialog.hpp  app/logdialog.cpp
     app/servicesdialog.hpp app/servicesdialog.cpp
     app/targets.hpp

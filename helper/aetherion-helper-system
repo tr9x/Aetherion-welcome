@@ -15,7 +15,7 @@ case $action in
     setup-ufw)       setup_ufw ;;
     remove-orphans)  valid_packages "$@"; pacman -Rns --noconfirm -- "$@" ;;
     remove-packages) valid_packages "$@"; pacman -Rns --noconfirm -- "$@" ;;
-    restart-unit)    restart_failed_unit "$@" ;;
+    restart-unit)    restart_failed_units "$@" ;;
     rtc-local)       timedatectl set-local-rtc 1 --adjust-system-clock ;;
     rtc-utc)         timedatectl set-local-rtc 0 ;;
     *)               die "unknown action: $action" ;;

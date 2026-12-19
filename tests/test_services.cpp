@@ -28,9 +28,16 @@ int main()
     check(parseServiceList(output, true).first().user, "scope is recorded");
     check(parseServiceList("", false).isEmpty(), "empty output");
 
-    check(validServiceName("cups.service") && validServiceName("getty@tty1.service"), "valid names");
-    check(!validServiceName("--now.service") && !validServiceName("a;b.service") && !validServiceName("cups.timer")
-              && !validServiceName("-x.service") && !validServiceName("cups.service\n"),
+    check(parseServiceList("  libvirtd.socket loaded failed failed Libvirt socket\n  x.device loaded active plugged d\n", false).size() == 1,
+          "sockets are listed, devices are not");
+    check(validUnitName("cups.service") && validUnitName("getty@tty1.service") && validUnitName("libvirtd.socket")
+              && validUnitName("home.mount"),
+          "valid names");
+    check(!validUnitName("--now.service") && !validUnitName("a;b.service") && !validUnitName("cups.device")
+              && !validUnitName("-x.service") && !validUnitName("cups.service\n"),
           "invalid names are rejected");
+    check(restartableUnit("cups.service") && restartableUnit("libvirtd.socket") && !restartableUnit("home.mount")
+              && !restartableUnit("swapfile.swap"),
+          "mounts and swap are never restarted");
     return 0;
 }

@@ -8,7 +8,8 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLocale>
-#include <QMessageBox>
+#include "dialogs.hpp"
+#include "fixdialogs.hpp"
 #include <QProcess>
 #include <QSysInfo>
 #include <QToolButton>
@@ -507,9 +508,8 @@ void FirstStepsPage::runRecommended()
         }
     }
     if (tasks.isEmpty()) {
-        QMessageBox::information(this, tx({"Wszystko gotowe", "All done"}),
-                                 tx({"Wszystkie zalecane kroki są już wykonane.",
-                                     "Every recommended step is already done."}));
+        ui::inform(this, ui::Tone::Success, tx({"Wszystko gotowe", "All done"}),
+                   tx({"Wszystkie zalecane kroki są już wykonane.", "Every recommended step is already done."}));
         return;
     }
     emit runRequested(tasks); // the preview dialog asks for confirmation
@@ -693,15 +693,15 @@ void SoftwarePage::installSelected()
         return;
 
     if (needsMultilib && !m_multilib) {
-        QMessageBox::warning(this, tx({"Potrzebne multilib", "multilib required"}),
-                             tx({"Wybrane programy wymagają repozytorium multilib. Włącz je w „Pierwszych krokach”.",
-                                 "The selected apps need the multilib repository. Enable it in First Steps."}));
+        ui::inform(this, ui::Tone::Warning, tx({"Potrzebne multilib", "multilib required"}),
+                   tx({"Wybrane programy wymagają repozytorium multilib. Włącz je w „Pierwszych krokach”.",
+                       "The selected apps need the multilib repository. Enable it in First Steps."}));
         return;
     }
     if (!flatpaks.isEmpty() && !m_flathub) {
-        QMessageBox::warning(this, tx({"Potrzebny Flathub", "Flathub required"}),
-                             tx({"Wybrane programy pochodzą z Flathub. Włącz „Flatpak i Flathub” w „Pierwszych krokach”.",
-                                 "The selected apps come from Flathub. Enable Flatpak and Flathub in First Steps."}));
+        ui::inform(this, ui::Tone::Warning, tx({"Potrzebny Flathub", "Flathub required"}),
+                   tx({"Wybrane programy pochodzą z Flathub. Włącz „Flatpak i Flathub” w „Pierwszych krokach”.",
+                       "The selected apps come from Flathub. Enable Flatpak and Flathub in First Steps."}));
         return;
     }
     // Pick the 32-bit Vulkan driver explicitly, otherwise --noconfirm takes pacman's first choice.
@@ -724,14 +724,13 @@ void SoftwarePage::removeApp(int index)
 {
     const App &entry = m_apps.at(index);
     const QString what = entry.flatpak.isEmpty() ? entry.packages.join(", ") : entry.flatpak;
-    const auto answer = QMessageBox::question(
-        this, tx({"Odinstalować %1?", "Uninstall %1?"}).arg(entry.name),
-        tx({"Zostanie usunięte: %1\n\nRazem z zależnościami, których nic już nie używa. Twoje ustawienia i "
-            "pliki w katalogu domowym zostają.",
-            "This will remove: %1\n\nTogether with dependencies nothing else uses. Your settings and files "
-            "in your home folder are kept."}).arg(what),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer != QMessageBox::Yes)
+    if (!ui::confirm(this, tx({"Odinstalować %1?", "Uninstall %1?"}).arg(entry.name),
+                     tx({"Zostanie usunięte razem z zależnościami, których nic już nie używa. Twoje ustawienia i "
+                         "pliki w katalogu domowym zostają.",
+                         "It will be removed together with dependencies nothing else uses. Your settings and "
+                         "files in your home folder are kept."}),
+                     tx({"Odinstaluj", "Uninstall"}), ui::Tone::Warning,
+                     entry.flatpak.isEmpty() ? entry.packages : QStringList{what}))
         return;
     const Text title{"Usuwanie programu", "Removing software"};
     if (entry.flatpak.isEmpty())
@@ -826,10 +825,7 @@ TroubleshootPage::TroubleshootPage(QWidget *parent)
          "When to use it: after an upgrade pacman leaves new configuration files as .pacnew and keeps yours. "
          "Compare them and decide what to merge. A terminal with pacdiff opens."},
         [this] {
-            if (!QProcess::startDetached("konsole", {"-e", "sudo", "pacdiff"}))
-                QMessageBox::warning(this, tx({"Brak terminala", "No terminal"}),
-                                     tx({"Nie znaleziono programu konsole. Uruchom w terminalu: sudo pacdiff",
-                                         "konsole was not found. Run in a terminal: sudo pacdiff"}));
+            PacnewDialog(m_pacnew, this).exec();
         },
         {"Przejrzyj", "Review"});
     m_pacnewBadge = new Badge(m_content);
@@ -841,17 +837,14 @@ TroubleshootPage::TroubleshootPage(QWidget *parent)
             "When to use it: you are running out of space. Removes old cached packages (keeps one version) "
             "and, after you confirm, orphaned dependencies."},
            [this] {
-               Task task{{"Czyszczenie dysku", "Disk cleanup"}, {rootCommand("clean-cache")}};
-               if (!m_orphans.isEmpty()) {
-                   const auto answer = QMessageBox::question(
-                       this, tx({"Usunąć sieroty?", "Remove orphans?"}),
-                       tx({"Tych pakietów nic już nie wymaga. Usunąć je?\n\n",
-                           "Nothing depends on these packages any more. Remove them?\n\n"})
-                           + m_orphans.join('\n'),
-                       QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-                   if (answer == QMessageBox::Yes)
-                       task.commands.append(rootCommand("remove-orphans", m_orphans));
-               }
+               CleanupDialog dialog(m_orphans, this);
+               if (dialog.exec() != QDialog::Accepted)
+                   return;
+               Task task{{"Czyszczenie dysku", "Disk cleanup"}, {}};
+               if (dialog.cleanCache())
+                   task.commands.append(rootCommand("clean-cache"));
+               if (dialog.removeOrphans())
+                   task.commands.append(rootCommand("remove-orphans", m_orphans));
                emit runRequested({task});
            });
     simple("preferences-desktop-icons", {"Odświeżenie pulpitu i ikon", "Refresh desktop and icons"},

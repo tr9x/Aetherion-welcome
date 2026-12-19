@@ -16,7 +16,7 @@
 #include <QGraphicsOpacityEffect>
 #include <QGuiApplication>
 #include <QHBoxLayout>
-#include <QMessageBox>
+#include "dialogs.hpp"
 #include <QPropertyAnimation>
 #include <QScrollBar>
 #include <QSettings>
@@ -93,6 +93,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     pageLayout->setContentsMargins(0, 0, 0, 0);
     pageLayout->setSpacing(0);
     pageLayout->addWidget(m_stack, 1);
+    m_result = new ui::Callout(ui::Tone::Success, {}, pageArea);
+    m_result->setClosable(true);
+    m_result->hide();
+    m_resultLog = new QPushButton(themeIcon("view-list-details"), {}, m_result);
+    m_result->actions()->addWidget(m_resultLog);
+    connect(m_resultLog, &QPushButton::clicked, this, [this] { toggleLog(true); });
+    connect(m_result, &ui::Callout::closed, m_result, &QWidget::hide);
+    m_resultTimer.setSingleShot(true);
+    m_resultTimer.setInterval(10000);
+    connect(&m_resultTimer, &QTimer::timeout, m_result, &QWidget::hide);
+    pageLayout->addWidget(m_result);
     pageLayout->addWidget(software->footer());
     software->footer()->setVisible(false);
     connect(m_stack, &QStackedWidget::currentChanged, software, [this, software] {
@@ -176,8 +187,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             return;
         const QSignalBlocker blocker(m_autostart);
         m_autostart->setChecked(!enabled);
-        QMessageBox::warning(this, windowTitle(), tx({"Nie udało się zapisać ustawienia autostartu.",
-                                                      "Could not save the autostart setting."}));
+        ui::inform(this, ui::Tone::Danger, tx({"Autostart", "Autostart"}),
+                   tx({"Nie udało się zapisać ustawienia autostartu.", "Could not save the autostart setting."}));
     });
 
     connect(&m_runner, &TaskRunner::output, this, [this](const QString &line) {
@@ -211,6 +222,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         const QString result = (success ? "✔ " : "✘ ") + tx(message);
         m_log->appendPlainText(result);
         m_logFile.append(result);
+        // Result bar: success fades away after a while, a failure stays until closed.
+        m_result->setTone(success ? ui::Tone::Success : ui::Tone::Danger);
+        m_result->setText("<b>" + tx(message).toHtmlEscaped() + "</b>"
+                          + (success ? QString() : tx({"<br>Szczegóły są w dzienniku.", "<br>Details are in the log."})));
+        m_resultLog->setText(tx({"Pokaż dziennik", "Show log"}));
+        m_resultLog->setVisible(!success);
+        m_result->show();
+        if (success)
+            m_resultTimer.start();
+        else
+            m_resultTimer.stop();
         updateStatus();
         refreshState();
     });
@@ -392,6 +414,8 @@ void MainWindow::run(const QList<Task> &tasks)
         if (preview.wantsSnapshot())
             queue.prepend({{"Migawka przed zmianami", "Snapshot before changes"}, {rootCommand("snapshot")}});
     }
+    m_resultTimer.stop();
+    m_result->hide();
     toggleLog(true);
     m_runner.start(queue);
 }
@@ -472,11 +496,9 @@ void MainWindow::retranslateUi()
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     if (m_runner.isBusy()) {
-        QMessageBox::information(this, windowTitle(),
-                                 tx({"Trwa zadanie. Poczekaj, aż się zakończy — przerwanie pacmana może "
-                                     "uszkodzić system.",
-                                     "A task is running. Please wait — interrupting pacman can damage "
-                                     "the system."}));
+        ui::inform(this, ui::Tone::Warning, tx({"Trwa zadanie", "A task is running"}),
+                   tx({"Poczekaj, aż się zakończy — przerwanie pacmana może uszkodzić system.",
+                       "Please wait — interrupting pacman can damage the system."}));
         event->ignore();
         return;
     }
@@ -547,13 +569,14 @@ void MainWindow::ensureTray()
 bool MainWindow::setNotifications(bool enabled)
 {
     if (enabled && !QSystemTrayIcon::isSystemTrayAvailable()) {
-        QMessageBox::warning(this, windowTitle(), tx({"Ten pulpit nie udostępnia zasobnika systemowego.",
-                                                      "This desktop does not provide a system tray."}));
+        ui::inform(this, ui::Tone::Warning, tx({"Powiadomienia", "Notifications"}),
+                   tx({"Ten pulpit nie udostępnia zasobnika systemowego.",
+                       "This desktop does not provide a system tray."}));
         return false;
     }
     if (!trayautostart::setEnabled(enabled)) {
-        QMessageBox::warning(this, windowTitle(), tx({"Nie udało się zapisać ustawienia autostartu.",
-                                                      "Could not save the autostart setting."}));
+        ui::inform(this, ui::Tone::Danger, tx({"Powiadomienia", "Notifications"}),
+                   tx({"Nie udało się zapisać ustawienia autostartu.", "Could not save the autostart setting."}));
         return false;
     }
     QSettings().setValue("notifyUpdates", enabled);

@@ -122,3 +122,9 @@ Zrób migawkę maszyny, potem sprawdź po kolei:
 - [ ] po włączeniu Timeshift i utworzeniu konfiguracji podgląd proponuje migawkę
 - [ ] sterowniki graficzne: po restarcie pulpit działa
 - [ ] naprawy dźwięku, sieci i zegara działają
+
+
+## 1.0.13 – naprawianie błędów
+- Okno „Usługi systemowe” pokazuje te same jednostki, które liczy „Zdrowie systemu” (usługi, sockety, timery, ścieżki, montowania, swap) – koniec z „4 błędy, a w oknie 1”.
+- „Napraw wszystkie z błędem” naprawia wszystkie naraz, z jednym pytaniem o hasło (`restart-unit` przyjmuje do 20 jednostek, najpierw sockety, potem usługi).
+- Wspólny styl okien (`app/dialogs.*`): podgląd przed wykonaniem, dziennik, usługi, „Zwolnij miejsce”, „.pacnew”, pytania i komunikaty; pasek wyniku pod stroną po każdym zadaniu.

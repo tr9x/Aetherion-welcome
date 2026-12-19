@@ -118,11 +118,22 @@ install_local() {
     pacman -U --noconfirm -- "$copy/$base"
 }
 
-# Restarts one service, but only a failed one, so this action cannot be used to stop healthy services.
-restart_failed_unit() {
-    (($# == 1)) || die "restart-unit needs exactly one unit name"
-    local unit=$1
-    [[ $unit =~ ^[A-Za-z0-9][A-Za-z0-9@:_.-]*\.service$ ]] || die "invalid unit name: $unit"
-    systemctl is-failed --quiet -- "$unit" || die "$unit has not failed; refusing to restart it"
-    systemctl restart -- "$unit"
+# Repairs failed units: clears the failure and restarts them (sockets and paths first, they feed the
+# services). Only units that really are in a failed state are accepted, so this action cannot be used to
+# stop or restart healthy services. All names are checked before anything is touched.
+restart_failed_units() {
+    (($# >= 1 && $# <= 20)) || die "restart-unit needs between 1 and 20 unit names"
+    local unit status=0
+    for unit in "$@"; do
+        [[ $unit =~ ^[A-Za-z0-9][A-Za-z0-9@:_.-]*\.(service|socket|timer|path)$ ]] || die "invalid unit name: $unit"
+        systemctl is-failed --quiet -- "$unit" || die "$unit has not failed; refusing to restart it"
+    done
+    systemctl reset-failed -- "$@" || status=1
+    for unit in "$@"; do
+        case $unit in *.socket | *.path | *.timer) systemctl restart -- "$unit" || status=1 ;; esac
+    done
+    for unit in "$@"; do
+        case $unit in *.service) systemctl restart -- "$unit" || status=1 ;; esac
+    done
+    return "$status"
 }

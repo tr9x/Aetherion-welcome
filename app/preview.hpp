@@ -1,14 +1,14 @@
 #pragma once
 
+#include "dialogs.hpp"
 #include "taskrunner.hpp"
 
 #include <QCheckBox>
-#include <QDialog>
 #include <QLabel>
 #include <QProcess>
 
 // Shows what is about to run before anything touches the system.
-class PreviewDialog final : public QDialog {
+class PreviewDialog final : public ui::StyledDialog {
     Q_OBJECT
 public:
     PreviewDialog(const QList<Task> &tasks, bool snapshotAvailable, const QString &newsWarningHtml,

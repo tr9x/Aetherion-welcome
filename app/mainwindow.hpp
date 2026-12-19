@@ -1,5 +1,8 @@
 #pragma once
 
+#include "dialogs.hpp"
+#include <QTimer>
+
 #include "pages.hpp"
 #include "logfile.hpp"
 #include "health.hpp"
@@ -67,6 +70,9 @@ private:
 
     QListWidget *m_nav = nullptr;
     QStackedWidget *m_stack = nullptr;
+    ui::Callout *m_result = nullptr;
+    QPushButton *m_resultLog = nullptr;
+    QTimer m_resultTimer;
     QComboBox *m_language = nullptr;
     SearchBox *m_search = nullptr;
     QWidget *m_logPanel = nullptr;

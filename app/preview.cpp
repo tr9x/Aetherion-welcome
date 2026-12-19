@@ -1,6 +1,10 @@
 #include "preview.hpp"
 
-#include <QDialogButtonBox>
+#include "widgets.hpp"
+
+#include <QCheckBox>
+#include <QFrame>
+#include <QToolButton>
 #include <QDir>
 #include <QFile>
 #include <QNetworkAccessManager>
@@ -47,7 +51,8 @@ QString explain(const Command &command)
     if (action == "enable-flathub")
         return tx({"Instalacja Flatpak i dodanie Flathub", "Install Flatpak and add Flathub"});
     if (action == "restart-unit")
-        return tx({"Ponowne uruchomienie usługi z błędem: ", "Restart the failed service: "}) + rest;
+        return tx({"Naprawa usług z błędem (reset znacznika i ponowne uruchomienie): ",
+                   "Repair failed units (clear the failure and restart): "}) + rest;
     if (action == "remove-packages")
         return tx({"Usunięcie pakietów (z niepotrzebnymi zależnościami): ", "Remove packages (with unneeded dependencies): "}) + rest;
     if (action == "setup-printing")
@@ -101,15 +106,20 @@ QString batteryWarning()
 
 void showAurPkgbuild(QWidget *parent)
 {
-    auto *dialog = new QDialog(parent);
+    auto *dialog = new ui::StyledDialog("PKGBUILD: yay (AUR)",
+                                        tx({"Przepis, według którego zbudowany zostanie pakiet. Przeczytaj go, "
+                                            "zanim zaufasz autorowi.",
+                                            "The recipe the package will be built from. Read it before you trust "
+                                            "its author."}),
+                                        "text-x-script", ui::Tone::Warning, parent);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle("PKGBUILD: yay (AUR)");
-    dialog->resize(760, 520);
-    auto *layout = new QVBoxLayout(dialog);
+    dialog->resize(780, 540);
     auto *text = new QPlainTextEdit(tx({"Pobieram…", "Loading…"}), dialog);
     text->setReadOnly(true);
     text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    layout->addWidget(text);
+    dialog->body()->addWidget(text, 1);
+    dialog->addButtonStretch();
+    dialog->addButton(tx({"Zamknij", "Close"}), ui::StyledDialog::Role::Accept, {}, true);
     auto *network = new QNetworkAccessManager(dialog);
     QNetworkRequest request(QUrl("https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=yay"));
     request.setTransferTimeout(10000);
@@ -134,35 +144,41 @@ bool PreviewDialog::isNeeded(const QList<Task> &tasks)
 
 PreviewDialog::PreviewDialog(const QList<Task> &tasks, bool snapshotAvailable, const QString &newsWarningHtml,
                              QWidget *parent)
-    : QDialog(parent)
+    : ui::StyledDialog(tx({"Przed wykonaniem", "Before running"}),
+                       tx({"Sprawdź, co program zaraz zrobi. Nic nie zmieni się w systemie, dopóki nie klikniesz "
+                           "„Wykonaj”.",
+                           "Check what the program is about to do. Nothing changes on the system until you click "
+                           "“Run”."}),
+                       "dialog-information", ui::Tone::Info, parent)
 {
-    setWindowTitle(tx({"Przed wykonaniem", "Before running"}));
-    resize(640, 480);
-    auto *layout = new QVBoxLayout(this);
+    resize(680, 560);
 
-    QStringList summary;
     QStringList commands;
     bool upgrades = false;
+    // What will happen: one card, a heading per task and a bullet per step.
+    auto *what = new Card(this);
+    auto *whatLayout = new QVBoxLayout(what);
+    whatLayout->setContentsMargins(16, 12, 16, 12);
+    whatLayout->setSpacing(4);
     for (const Task &task : tasks) {
-        summary << tx(task.title).toHtmlEscaped();
+        auto *heading = new QLabel("<b>" + tx(task.title).toHtmlEscaped() + "</b>", what);
+        whatLayout->addWidget(heading);
         for (const Command &command : task.commands) {
-            summary << "&nbsp;&nbsp;• " + explain(command).toHtmlEscaped();
+            auto *step = new QLabel("•  " + explain(command), what);
+            step->setWordWrap(true);
+            step->setContentsMargins(12, 0, 0, 0);
+            whatLayout->addWidget(step);
             commands << command.program + ' ' + command.arguments.join(' ');
             const QString action = actionOf(command);
             upgrades = upgrades || action == "install" || action == "full-upgrade" || action == "enable-multilib"
                        || action == "refresh-mirrors" || action == "setup-ufw" || action == "enable-flathub";
         }
     }
-
-    auto *what = new QLabel(summary.join("<br>"), this);
-    what->setWordWrap(true);
-    layout->addWidget(what);
+    body()->addWidget(what);
 
     if (upgrades && !newsWarningHtml.isEmpty()) {
-        auto *news = new QLabel(newsWarningHtml, this);
-        news->setWordWrap(true);
-        news->setOpenExternalLinks(true);
-        layout->addWidget(news);
+        auto *news = new ui::Callout(ui::Tone::Warning, newsWarningHtml, this);
+        body()->addWidget(news);
     }
 
     const bool buildsYay = std::any_of(tasks.begin(), tasks.end(), [](const Task &task) {
@@ -170,66 +186,76 @@ PreviewDialog::PreviewDialog(const QList<Task> &tasks, bool snapshotAvailable, c
                            [](const Command &c) { return c.program.endsWith("aetherion-build-yay"); });
     });
     if (buildsYay) {
-        auto *notice = new QLabel(tx({"Pakiety z AUR tworzą użytkownicy i nikt ich oficjalnie nie sprawdza. "
-                                      "Przejrzyj plik PKGBUILD przed instalacją.",
-                                      "AUR packages are made by users and not officially vetted. "
-                                      "Read the PKGBUILD before installing."}), this);
-        notice->setWordWrap(true);
-        layout->addWidget(notice);
-        auto *show = new QPushButton(tx({"Pokaż PKGBUILD z AUR", "Show the PKGBUILD from the AUR"}), this);
+        auto *notice = new ui::Callout(ui::Tone::Warning,
+                                       tx({"Pakiety z AUR tworzą użytkownicy i nikt ich oficjalnie nie sprawdza. "
+                                           "Przejrzyj plik PKGBUILD przed instalacją.",
+                                           "AUR packages are made by users and not officially vetted. "
+                                           "Read the PKGBUILD before installing."}), this);
+        auto *show = new QPushButton(tx({"Pokaż PKGBUILD", "Show PKGBUILD"}), notice);
         connect(show, &QPushButton::clicked, this, [this] { showAurPkgbuild(this); });
-        layout->addWidget(show, 0, Qt::AlignLeft);
+        notice->actions()->addWidget(show);
+        body()->addWidget(notice);
     }
 
-    QString warnings;
     bool blocked = false;
     if (upgrades) {
         const qint64 freeBytes = QStorageInfo::root().bytesAvailable();
         if (freeBytes < 1024LL * 1024 * 1024) {
-            warnings += tx({"Na dysku zostało mniej niż 1 GiB. Zwolnij miejsce (zakładka Rozwiązywanie problemów).",
-                            "Less than 1 GiB is free. Free some space first (Troubleshooting tab)."}) + "<br>";
+            body()->addWidget(new ui::Callout(
+                ui::Tone::Danger,
+                tx({"<b>Na dysku zostało mniej niż 1 GiB.</b> Zwolnij miejsce (zakładka Rozwiązywanie problemów).",
+                    "<b>Less than 1 GiB is free.</b> Free some space first (Troubleshooting tab)."}), this));
             blocked = true;
         } else if (freeBytes < 3LL * 1024 * 1024 * 1024) {
-            warnings += tx({"Na dysku jest mało miejsca (%1). Duża aktualizacja może się nie zmieścić.",
-                            "Disk space is low (%1). A large upgrade might not fit."})
-                            .arg(QLocale().formattedDataSize(freeBytes, 1)) + "<br>";
+            body()->addWidget(new ui::Callout(
+                ui::Tone::Warning,
+                tx({"<b>Na dysku jest mało miejsca (%1).</b> Duża aktualizacja może się nie zmieścić.",
+                    "<b>Disk space is low (%1).</b> A large upgrade might not fit."})
+                    .arg(QLocale().formattedDataSize(freeBytes, 1)), this));
         }
         const QString battery = batteryWarning();
         if (!battery.isEmpty())
-            warnings += battery;
+            body()->addWidget(new ui::Callout(ui::Tone::Warning, battery, this));
     }
-    if (!warnings.isEmpty()) {
-        auto *label = new QLabel("<b>" + warnings + "</b>", this);
-        label->setWordWrap(true);
-        layout->addWidget(label);
-    }
-
-    auto *details = new QPlainTextEdit(commands.join('\n'), this);
-    details->setReadOnly(true);
-    details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    details->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    layout->addWidget(details, 1);
 
     m_size = new QLabel(this);
     m_size->setWordWrap(true);
-    layout->addWidget(m_size);
+    m_size->hide();
+    body()->addWidget(m_size);
 
     if (upgrades && snapshotAvailable) {
         m_snapshot = new QCheckBox(tx({"Najpierw utwórz migawkę Timeshift (zalecane, może chwilę potrwać)",
                                        "Create a Timeshift snapshot first (recommended, may take a while)"}),
                                    this);
         m_snapshot->setChecked(true);
-        layout->addWidget(m_snapshot);
+        body()->addWidget(m_snapshot);
     }
 
-    auto *buttons = new QDialogButtonBox(this);
-    auto *run = buttons->addButton(tx({"Wykonaj", "Run"}), QDialogButtonBox::AcceptRole);
-    buttons->addButton(tx({"Anuluj", "Cancel"}), QDialogButtonBox::RejectRole);
-    run->setDefault(true);
+    // Technical details are folded away: a newcomer does not need them, an expert can open them.
+    auto *toggle = new QToolButton(this);
+    toggle->setText(tx({"Szczegóły techniczne", "Technical details"}));
+    toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    toggle->setArrowType(Qt::RightArrow);
+    toggle->setAutoRaise(true);
+    toggle->setCheckable(true);
+    auto *details = new QPlainTextEdit(commands.join('\n'), this);
+    details->setReadOnly(true);
+    details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    details->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    details->setMaximumHeight(140);
+    details->hide();
+    connect(toggle, &QToolButton::toggled, this, [toggle, details](bool open) {
+        toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+        details->setVisible(open);
+    });
+    body()->addWidget(toggle, 0, Qt::AlignLeft);
+    body()->addWidget(details);
+    body()->addStretch(1);
+
+    addButton(tx({"Anuluj", "Cancel"}), Role::Reject);
+    addButtonStretch();
+    auto *run = addButton(tx({"Wykonaj", "Run"}), Role::Accept, "dialog-ok-apply", true);
     run->setEnabled(!blocked);
-    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(buttons);
 
     estimateDownload(tasks);
 }
@@ -264,6 +290,7 @@ void PreviewDialog::estimateDownload(const QList<Task> &tasks)
     if (packages.isEmpty() && !upgrade)
         return;
 
+    m_size->show();
     m_size->setText(tx({"Szacuję rozmiar pobierania…", "Estimating download size…"}));
     connect(&m_query, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
         qint64 bytes = 0;

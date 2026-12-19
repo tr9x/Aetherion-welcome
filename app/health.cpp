@@ -6,7 +6,7 @@
 
 #include <QFontDatabase>
 #include <QHBoxLayout>
-#include <QMessageBox>
+#include "dialogs.hpp"
 #include <QProcess>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -61,9 +61,9 @@ HealthPage::HealthPage(QWidget *parent)
     });
     addButton("document-open", {"Otwórz Timeshift", "Open Timeshift"}, [this] {
         if (!QProcess::startDetached("timeshift-launcher", {}))
-            QMessageBox::warning(this, tx({"Brak programu", "Not installed"}),
-                                 tx({"Nie znaleziono Timeshift. Zainstaluj go w „Pierwszych krokach”.",
-                                     "Timeshift was not found. Install it in First Steps."}));
+            ui::inform(this, ui::Tone::Warning, tx({"Brak programu", "Not installed"}),
+                       tx({"Nie znaleziono Timeshift. Zainstaluj go w „Pierwszych krokach”.",
+                           "Timeshift was not found. Install it in First Steps."}));
     });
     buttons->addStretch();
     snapshots->addLayout(buttons);
@@ -137,36 +137,44 @@ HealthPage::Row HealthPage::addRow(const QString &icon, const Text &title, const
 void HealthPage::openServices()
 {
     ServicesDialog dialog(this);
-    if (dialog.exec() != QDialog::Accepted || !dialog.restart())
+    if (dialog.exec() != QDialog::Accepted || dialog.repairs().isEmpty())
         return;
-    const auto restart = *dialog.restart();
-    if (restart.user) {
-        emit runRequested({Task{{"Restart usługi użytkownika", "Restart user service"},
-                                {{"systemctl", {"--user", "restart", restart.unit}}}}});
-    } else {
-        emit runRequested({Task{{"Restart usługi systemowej", "Restart system service"},
-                                {rootCommand("restart-unit", {restart.unit})}}});
+    // One task: all system units in a single privileged call (one password prompt), then user units.
+    QStringList systemUnits;
+    QStringList userUnits;
+    for (const auto &repair : dialog.repairs())
+        (repair.user ? userUnits : systemUnits) << repair.unit;
+    QList<Command> commands;
+    if (!systemUnits.isEmpty())
+        commands.append(rootCommand("restart-unit", systemUnits));
+    if (!userUnits.isEmpty()) {
+        commands.append({"systemctl", QStringList{"--user", "reset-failed"} + userUnits});
+        commands.append({"systemctl", QStringList{"--user", "restart"} + userUnits});
     }
+    emit runRequested({Task{{"Naprawa usług", "Repairing services"}, commands}});
 }
 
 void HealthPage::showJournal()
 {
-    LogViewDialog(tx({"Błędy w dzienniku od startu", "Journal errors since boot"}), "journalctl",
+    LogViewDialog(tx({"Błędy w dzienniku od startu", "Journal errors since boot"}),
+                  tx({"Wpisy o poziomie „błąd” i wyższym z bieżącego uruchomienia systemu.",
+                      "Entries of level “error” or higher from the current boot."}),
+                  "journalctl",
                   {"-b", "-p", "3", "-n", "300", "--no-pager", "-o", "short-iso"}, this)
         .exec();
 }
 
 void HealthPage::restartSystem()
 {
-    const auto answer = QMessageBox::question(
-        this, tx({"Uruchomić ponownie?", "Restart now?"}),
-        tx({"Komputer uruchomi się ponownie od razu. Zapisz otwarte dokumenty i zamknij programy.",
-            "The computer restarts right away. Save your open documents and close your programs."}),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer == QMessageBox::Yes && !QProcess::startDetached("systemctl", {"reboot"}))
-        QMessageBox::warning(this, tx({"Nie udało się", "Failed"}),
-                             tx({"Nie można zlecić restartu. Uruchom ponownie z menu Plasmy.",
-                                 "Could not ask for a restart. Restart from the Plasma menu."}));
+    if (!ui::confirm(this, tx({"Uruchomić ponownie?", "Restart now?"}),
+                     tx({"Komputer uruchomi się ponownie od razu. Zapisz otwarte dokumenty i zamknij programy.",
+                         "The computer restarts right away. Save your open documents and close your programs."}),
+                     tx({"Uruchom ponownie", "Restart"}), ui::Tone::Warning))
+        return;
+    if (!QProcess::startDetached("systemctl", {"reboot"}))
+        ui::inform(this, ui::Tone::Danger, tx({"Nie udało się", "Failed"}),
+                   tx({"Nie można zlecić restartu. Uruchom ponownie z menu Plasmy.",
+                       "Could not ask for a restart. Restart from the Plasma menu."}));
 }
 
 QVBoxLayout *HealthPage::addSection(const QString &icon, const Text &title, const Text &description)
@@ -235,7 +243,10 @@ void HealthPage::show(const HealthReport &report)
         set(m_services, Kind::Success, ok, tx({"Żadna usługa nie zgłasza błędu.", "No service reports a failure."}));
     else
         set(m_services, Kind::Warning, tx({"Błędy: %1", "Failed: %1"}).arg(report.failedUnits.size()),
-            report.failedUnits.join(", "));
+            report.failedUnits.size() <= 3
+                ? report.failedUnits.join(", ")
+                : report.failedUnits.mid(0, 3).join(", ")
+                      + tx({" i %1 innych", " and %1 more"}).arg(report.failedUnits.size() - 3));
 
     if (report.journalErrors == 0)
         set(m_journal, Kind::Success, ok, tx({"Brak wpisów o poziomie „błąd”.", "No entries of level “error”."}));

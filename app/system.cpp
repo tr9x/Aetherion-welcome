@@ -1,5 +1,7 @@
 #include "system.hpp"
 
+#include "services.hpp"
+
 #include "config.hpp"
 #include "i18n.hpp"
 
@@ -263,7 +265,8 @@ HealthReport probeHealth()
     HealthReport report;
     report.runningKernel = QSysInfo::kernelVersion();
     for (const QStringList &scope : {QStringList{}, QStringList{"--user"}}) {
-        const auto out = run("systemctl", scope + QStringList{"--failed", "--no-legend", "--plain", "--no-pager"});
+        const auto out = run("systemctl", scope + QStringList{"--failed", "--type=" + serviceUnitTypesArgument(),
+                                                              "--no-legend", "--plain", "--no-pager"});
         for (const QString &line : out.value_or(QString()).split('\n', Qt::SkipEmptyParts))
             report.failedUnits << line.section(' ', 0, 0);
     }

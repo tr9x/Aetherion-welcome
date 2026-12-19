@@ -1,16 +1,16 @@
 #pragma once
 
-#include <QDialog>
+#include "dialogs.hpp"
+
 #include <QPlainTextEdit>
 #include <QProcess>
-#include <QPushButton>
 
 // Shows the output of one read-only command (for example journalctl) without blocking the window.
-class LogViewDialog final : public QDialog {
+class LogViewDialog final : public ui::StyledDialog {
     Q_OBJECT
 public:
-    LogViewDialog(const QString &title, const QString &program, const QStringList &arguments,
-                  QWidget *parent = nullptr);
+    LogViewDialog(const QString &title, const QString &subtitle, const QString &program,
+                  const QStringList &arguments, QWidget *parent = nullptr);
     ~LogViewDialog() override;
 
 private:
